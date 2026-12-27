@@ -49,7 +49,7 @@ function server(env, port) {
   await step('Home Assistant en Valetudo verbinden', async () => {
     const s = await until(async () => { const s = await state(); return s.ha.connected && s.robot.connected && s }, 10000, 'verbinding')
     assert.equal(s.ha.location, 'Thuis')
-    assert.equal(s.ha.lights.length, 5)
+    assert.equal(s.ha.lights.length, 6)
     assert.equal(s.ha.lights.find(l => l.id === 'light.hal').area, 'Hal', 'ruimte via apparaat')
     assert.equal(s.robot.model, 'Dreame D10s Pro')
     assert.deepEqual(s.robot.presets.fan, ['low', 'medium', 'high', 'max'])
@@ -82,6 +82,22 @@ function server(env, port) {
     assert.equal((await api('POST', '/api/light', { entity_id: 'light.kookeiland', action: 'on', kelvin: 3000 })).status, 200)
     assert.equal((await api('POST', '/api/light', { entity_id: 'light.kookeiland', action: 'on', rgb: [255, 0, 0] })).status, 400)
     assert.equal((await api('POST', '/api/light', { entity_id: 'light.eettafel', action: 'on', rgb: [255, 0, 0] })).status, 200)
+  })
+  await step('Tuya-strip: kleurcombinaties en scènes via het apparaat', async () => {
+    const s = await state(), strip = s.ha.lights.find(l => l.id === 'light.ledstrip')
+    assert.ok(strip.paint && strip.scenes.includes('Party'), 'paint en scènes gevonden')
+    assert.equal(s.ha.lights.find(l => l.id === 'light.eettafel').paint, undefined, 'gewone lamp zonder combinaties')
+    assert.equal(s.ha.paints.length, 5)
+    const code = s.ha.paints[0].code
+    assert.equal((await api('POST', '/api/light', { entity_id: 'light.ledstrip', action: 'paint', code })).status, 200)
+    assert.deepEqual([ha.calls.at(-1).domain, ha.calls.at(-1).service, ha.calls.at(-1).target.entity_id, ha.calls.at(-1).service_data.value], ['text', 'set_value', 'text.ledstrip_paint', code])
+    const n = ha.calls.length
+    assert.equal((await api('POST', '/api/light', { entity_id: 'light.ledstrip', action: 'paint', code: 'niet goed!' })).status, 400)
+    assert.equal((await api('POST', '/api/light', { entity_id: 'light.eettafel', action: 'paint', code })).status, 400)
+    assert.equal((await api('POST', '/api/light', { entity_id: 'light.ledstrip', action: 'scene', scene: 'Bestaat niet' })).status, 400)
+    assert.equal(ha.calls.length, n, 'niets verstuurd bij ongeldige invoer')
+    assert.equal((await api('POST', '/api/light', { entity_id: 'light.ledstrip', action: 'scene', scene: 'Party' })).status, 200)
+    assert.deepEqual([ha.calls.at(-1).domain, ha.calls.at(-1).service, ha.calls.at(-1).service_data.option], ['select', 'select_option', 'Party'])
   })
   await step('Andere domeinen en onbereikbare lampen geweigerd', async () => {
     const n = ha.calls.length

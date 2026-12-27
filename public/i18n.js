@@ -1107,7 +1107,29 @@ const EN = {
 "Meer zenders laden": "Load more stations",
 "Nog geen radiozenders in je bibliotheek. Voeg ze toe in Music Assistant, bijvoorbeeld via TuneIn of Radio Browser.": "No radio stations in your library yet. Add them in Music Assistant, for example through TuneIn or Radio Browser.",
 "Nummers, artiesten, afspeellijsten, radio": "Tracks, artists, playlists, radio",
-"Zenders laden…": "Loading stations…"
+"Zenders laden…": "Loading stations…",
+"Combinaties": "Combinations",
+"Scène": "Scene",
+"Kies een scène…": "Choose a scene…",
+"Combinatie \u0001": "Combination \u0001",
+"Nog geen bewaarde combinaties. Een invoerlijst in Home Assistant met opties als ‘Naam | code’ verschijnt hier vanzelf.": "No saved combinations yet. An input select in Home Assistant with options like ‘Name | code’ shows up here automatically.",
+"Deze lamp kent geen kleurcombinaties": "This light has no colour combinations",
+"Ongeldige kleurcombinatie": "Invalid colour combination",
+"Onbekende scène": "Unknown scene",
+"blauw": "blue",
+"Blauw": "Blue",
+"paars": "purple",
+"rood": "red",
+"Rood": "Red",
+"Oranje": "Orange",
+"geel": "yellow",
+"groen": "green",
+"Groen": "Green",
+"cyaan": "cyan",
+"Cyaan": "Cyan",
+"roze": "pink",
+"wit": "white",
+"Wit": "White"
 }
 let trDom = () => {}
 const tr = (() => {

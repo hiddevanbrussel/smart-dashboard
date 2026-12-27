@@ -2051,7 +2051,32 @@ function lampExtras(l, gone) {
   if (l.color) {
     h += `<div class="lampCtl"><div class="ctlHead">${icon('drop')}Kleur</div><div class="swatches">` + LAMP_COLORS.map(c => `<button data-action="rgb:${safe(l.id)}@${c.join(',')}" aria-label="Kleur ${c.join(', ')}" style="background:rgb(${c.join(',')})" aria-pressed="${!!l.rgb && l.rgb.join(',') === c.join(',')}" ${gone ? 'disabled' : ''}></button>`).join('') + '</div></div>'
   }
+  // Tuya-strips: bewaarde kleurcombinaties (paint) en vaste scènes van de strip.
+  if (l.paint !== undefined) {
+    const list = S.ha.paints || []
+    h += `<div class="lampCtl"><div class="ctlHead">${icon('sliders')}Combinaties</div>` + (list.length
+      ? '<div class="paints">' + list.map((p, i) => button('paint:' + l.id + '@' + i, 'Combinatie ' + p.name, `<span class="pSw" style="background:${paintCss(p.code)}"></span>${icon('check')}`, 'paint', `title="${safe(p.name)}" aria-pressed="${l.paint === p.code}"${gone ? ' disabled' : ''}`)).join('') + '</div>'
+      : '<p class="ctlNote">Nog geen bewaarde combinaties. Een invoerlijst in Home Assistant met opties als ‘Naam | code’ verschijnt hier vanzelf.</p>') + '</div>'
+  }
+  if (l.scenes?.length) {
+    h += `<div class="lampCtl"><label class="ctlHead" for="ls-${safe(l.id)}">${icon('star')}Scène</label><select id="ls-${safe(l.id)}" class="lampScene" data-lampscene="${safe(l.id)}" ${gone ? 'disabled' : ''}>${l.scene ? '' : '<option value="" selected>Kies een scène…</option>'}${l.scenes.map(o => `<option value="${safe(o)}" ${o === l.scene ? 'selected' : ''}>${safe(o)}</option>`).join('')}</select></div>`
+  }
   return h ? `<div class="lampExtras">${h}</div>` : ''
+}
+// Tuya-paintcode → CSS-achtergrond (cirkel met taartpunten): elke kleur is 6 bytes (tint 0–360, verzadiging en helderheid 0–1000) na een kop van 5 bytes.
+function paintCss(code) {
+  let b
+  try { b = Uint8Array.from(atob(code), c => c.charCodeAt(0)) } catch { return '#ccc' }
+  const cols = []
+  for (let i = 5; i + 5 < b.length + 1 && i + 6 <= b.length; i += 6) {
+    const h = (b[i] << 8 | b[i + 1]) % 360, sat = Math.min(1, (b[i + 2] << 8 | b[i + 3]) / 1000), v = Math.min(1, (b[i + 4] << 8 | b[i + 5]) / 1000)
+    const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * sat * Math.max(0, Math.min(k, 4 - k, 1)))) }
+    cols.push(`rgb(${f(5)},${f(3)},${f(1)})`)
+  }
+  if (!cols.length) return '#fff8e7'
+  // Taartpunten zoals in de app van de strip: elke kleur een gelijk deel, vanaf boven met de klok mee.
+  const n = cols.length
+  return n === 1 ? cols[0] : `conic-gradient(${cols.map((c, i) => `${c} ${(i * 360 / n).toFixed(2)}deg ${((i + 1) * 360 / n).toFixed(2)}deg`).join(',')})`
 }
 function iconPicker(id) {
   const l = S.ha.lights.find(x => x.id === id) || S.ha.media.find(x => x.id === id) || (S.ha.covers || []).find(x => x.id === id) || (S.ha.climates || []).find(x => x.id === id) || (S.ha.kitchen || []).find(x => x.id === id)
@@ -3061,6 +3086,7 @@ function handle(a) {
   if (kind === 'noop') return
   if (kind === 'lights') return act(a, () => call('POST', '/api/lights', { action: arg }).then(d => d.count === 0 && toast(arg === 'on' ? 'Alle lampen zijn al aan' : 'Alle lampen zijn al uit')))
   if (kind === 'area') return act(a, () => call('POST', '/api/lights', { action: 'off', area: arg }))
+  if (kind === 'paint') { const at = arg.lastIndexOf('@'), id = arg.slice(0, at), p = (S.ha.paints || [])[Number(arg.slice(at + 1))]; if (!p) return; return act(a, () => call('POST', '/api/light', { entity_id: id, action: 'paint', code: p.code })) }
   if (kind === 'rgb') { const at = arg.indexOf('@'), id = at >= 0 ? arg.slice(0, at) : ui.light, c = (at >= 0 ? arg.slice(at + 1) : arg).split(',').map(Number); return act(a, () => call('POST', '/api/light', { entity_id: id, action: 'on', rgb: c })) }
   if (kind === 'image') return act(a, () => call('PUT', '/api/settings', { lampImages: { [ui.light]: arg } }))
   if (kind === 'hidearea') {
@@ -3658,6 +3684,8 @@ for (const t of ['visibilitychange', 'pageshow', 'focus']) window.addEventListen
 // Afvalmelding opnieuw bepalen om middernacht en op het ingestelde uur (elke minuut controleren is genoeg).
 setInterval(() => { if (ui.page === 'home' && S && JSON.stringify(wastePlan()) !== ui.wasteKey) render() }, 60000)
 main.addEventListener('change', e => {
+  const ls = e.target.closest?.('select[data-lampscene]')
+  if (ls) { if (ls.value) act('scene', () => call('POST', '/api/light', { entity_id: ls.dataset.lampscene, action: 'scene', scene: ls.value })); return }
   const tp = e.target.closest?.('select[data-tabpref]')
   if (tp) {
     const k = tp.dataset.tabpref

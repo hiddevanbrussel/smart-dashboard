@@ -114,11 +114,16 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     st('sensor.p1_vermogen', '640', { friendly_name: 'P1 vermogen', unit_of_measurement: 'W', device_class: 'power' }),
     st('sensor.wasmachine_energie', '412', { friendly_name: 'Wasmachine energie', unit_of_measurement: 'kWh', device_class: 'energy' }),
     st('sensor.vaatwasser_energie', '233', { friendly_name: 'Vaatwasser energie', unit_of_measurement: 'kWh', device_class: 'energy' }),
-    st('sensor.omvormer_vermogen', '1.84', { friendly_name: 'Omvormer vermogen', unit_of_measurement: 'kW', device_class: 'power' })
+    st('sensor.omvormer_vermogen', '1.84', { friendly_name: 'Omvormer vermogen', unit_of_measurement: 'kW', device_class: 'power' }),
+    // Tuya-strip (zoals tuya-local): kleurcombinatie als paint-code, vaste scènes, en een invoerlijst met bewaarde combinaties.
+    st('light.ledstrip', 'on', { friendly_name: 'Ledstrip', brightness: 168, supported_color_modes: ['color_temp', 'hs'], color_mode: 'hs', rgb_color: [255, 105, 180], color_temp_kelvin: null, min_color_temp_kelvin: 2700, max_color_temp_kelvin: 6500, effect_list: ['Scene', 'Music', 'off'], effect: 'off' }),
+    st('text.ledstrip_paint', 'AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', { friendly_name: 'Ledstrip Paint' }),
+    st('select.ledstrip_scene', 'unknown', { friendly_name: 'Ledstrip Scene', options: ['Iceland blue', 'Northern lights', 'Christmas eve', 'Party', 'Meditation'] }),
+    st('input_select.led_strip_paint_presets', 'Blauw, paars, rood, oranje | AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', { friendly_name: 'LED strip paint-presets', options: ['Paars, roze, oranje, geel | AAMACgABHQMJAuEBUgKLA+gBUwPQA9gAGQPoA+gAOwLoA+Q=', 'Blauw, paars, rood, oranje | AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', 'Roze | AAEAFAABIgOiA+g=', 'Wit | AAEAFAAAAAAAA+g=', 'Groen, cyaan, paars | AAMACgAAXAFzA2MAwQKjA9wAwQPkA9wBAwKwA+A='] })
   ].map(s => [s.entity_id, s]))
   const areas = [{ area_id: 'keuken', name: 'Keuken' }, { area_id: 'woonkamer', name: 'Woonkamer' }, { area_id: 'hal', name: 'Hal' }]
-  const entities = [['light.kookeiland', 'keuken'], ['light.koffiecorner', 'keuken'], ['light.eettafel', 'woonkamer'], ['light.pui', 'woonkamer'], ['light.hal', null, 'dev_hal'], ['media_player.keuken', 'keuken'], ['media_player.tv_woonkamer', 'woonkamer'], ['media_player.radio', 'woonkamer'], ['cover.rolluik_woonkamer', 'woonkamer'], ['cover.zonwering', 'woonkamer'], ['climate.thermostaat', 'woonkamer'], ['climate.airco_keuken', 'keuken'], ['climate.airco_hal', 'hal'], ['climate.vloer', 'woonkamer'], ['media_player.ma_hal', 'hal']].map(([entity_id, area_id, device_id]) => ({ entity_id, area_id, device_id: device_id || null, platform: ['media_player.keuken', 'media_player.radio', 'media_player.ma_hal'].includes(entity_id) ? 'music_assistant' : entity_id.split('.')[0] === 'media_player' ? 'cast' : 'demo', unique_id: { 'media_player.keuken': 'apaecf000001', 'media_player.ma_hal': 'apaecf000002', 'media_player.radio': 'RINCON_TEST01400' }[entity_id] || entity_id }))
-  const devices = [{ id: 'dev_hal', area_id: 'hal' }]
+  const entities = [['light.kookeiland', 'keuken'], ['light.koffiecorner', 'keuken'], ['light.eettafel', 'woonkamer'], ['light.pui', 'woonkamer'], ['light.hal', null, 'dev_hal'], ['media_player.keuken', 'keuken'], ['media_player.tv_woonkamer', 'woonkamer'], ['media_player.radio', 'woonkamer'], ['cover.rolluik_woonkamer', 'woonkamer'], ['cover.zonwering', 'woonkamer'], ['climate.thermostaat', 'woonkamer'], ['climate.airco_keuken', 'keuken'], ['climate.airco_hal', 'hal'], ['climate.vloer', 'woonkamer'], ['media_player.ma_hal', 'hal'], ['light.ledstrip', 'woonkamer', 'dev_strip'], ['text.ledstrip_paint', null, 'dev_strip'], ['select.ledstrip_scene', null, 'dev_strip']].map(([entity_id, area_id, device_id]) => ({ entity_id, area_id, device_id: device_id || null, platform: ['media_player.keuken', 'media_player.radio', 'media_player.ma_hal'].includes(entity_id) ? 'music_assistant' : entity_id.split('.')[0] === 'media_player' ? 'cast' : 'demo', unique_id: { 'media_player.keuken': 'apaecf000001', 'media_player.ma_hal': 'apaecf000002', 'media_player.radio': 'RINCON_TEST01400' }[entity_id] || entity_id }))
+  const devices = [{ id: 'dev_hal', area_id: 'hal' }, { id: 'dev_strip', area_id: 'woonkamer', name: 'Ledstrip' }]
   // Keuken (Home Connect, zoals de echte koppeling): oven en combimagnetron, entiteiten op BSH-sleutel in unique_id.
   const hcDev = { aa11bb22cc33: { slug: 'oven', name: 'Oven', model: 'HB1', mw: false }, dd44ee55ff66: { slug: 'magnetron', name: 'Magnetron', model: 'CM1', mw: true } }
   const hcProgs = d => d.mw ? ['Hot air (Heating mode)', 'Top bottom heating (Heating mode)', '90 watt', '180 watt', '360 watt', '600 watt', 'Max', 'Pizza mit duennem boden 1 stueck'] : ['Hot air', 'Top bottom heating', 'Grill large area', 'Pizza setting', 'Keep warm', 'Rinderrouladen']
@@ -397,6 +402,8 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
         for (const id of ids) {
           const s = states.get(id)
           if (!s) continue
+          if (m.domain === 'text' && m.service === 'set_value') { setTimeout(() => set(id, String(m.service_data.value), {}), 30); continue }
+          if (m.domain === 'select' && m.service === 'select_option' && id.startsWith('select.ledstrip')) { setTimeout(() => set(id, String(m.service_data.option), {}), 30); continue }
           if (m.domain === 'climate') {
             const d = m.service_data || {}
             if (m.service === 'set_hvac_mode') setTimeout(() => set(id, d.hvac_mode, { hvac_action: d.hvac_mode === 'off' ? 'off' : 'idle' }), 40)
