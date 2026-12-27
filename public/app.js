@@ -2793,6 +2793,10 @@ function render() {
   const lq = document.activeElement?.dataset?.field === 'lightq' ? document.activeElement.selectionStart : null
   const climFocus = document.activeElement?.classList?.contains('cbar') ? document.activeElement.dataset.which : null
   const oldFx = main.querySelector('.fx'), sheetTop = main.querySelector('.wxSheet')?.scrollTop || 0
+  // Scrollstand van een open venster (lampvenster, keuken, kiezers) bewaren zolang hetzelfde venster open blijft.
+  const modalKey = ui.modal ? JSON.stringify([ui.modal.type, ui.modal.id || '']) : ''
+  const modalTops = modalKey && modalKey === render.modalKey ? [...main.querySelectorAll('.controls, .shade aside')].map(el => el.scrollTop) : null
+  render.modalKey = modalKey
   const glide = samePage ? glideSnap() : null
   main.innerHTML = html
   trDom(main)
@@ -2808,12 +2812,13 @@ function render() {
   if (climFocus) main.querySelector(`.cbar[data-which="${climFocus}"]`)?.focus({ preventScroll: true })
   const sheet = main.querySelector('.wxSheet')
   if (sheet && sheetTop) sheet.scrollTop = sheetTop
+  if (modalTops) main.querySelectorAll('.controls, .shade aside').forEach((el, i) => { if (modalTops[i]) el.scrollTop = modalTops[i] })
   if (samePage) {
     const sc = main.querySelector('.scroll')
     if (sc) sc.scrollTop = scroll
     if (focus) main.querySelector(`[data-action="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true })
   }
-  if (ui.modal && !main.querySelector('.mpSlot, .mp')) main.querySelector(ui.modal.type === 'lamp' ? '.plunger' : 'aside button, .wxGrab')?.focus({ preventScroll: true })
+  if (ui.modal && !main.querySelector('.mpSlot, .mp') && !main.querySelector('.controls, .shade')?.contains(document.activeElement)) main.querySelector(ui.modal.type === 'lamp' ? '.plunger' : 'aside button, .wxGrab')?.focus({ preventScroll: true })
   checkCovered()
   // Direct na het vervangen (zelfde taak, vóór het tekenen): geen flits van een grote titel bij een update of kamerwissel.
   refreshTitle()
