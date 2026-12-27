@@ -702,14 +702,13 @@ function home() {
 }
 
 // ---------- Tablet: Thuis en rustmodus ----------
-// Voorkeuren per apparaat (niet op de server): weergave, wachttijd van de rustmodus en avond dimmen.
+// Voorkeuren per apparaat (niet op de server): wachttijd van de rustmodus en avond dimmen.
 const TAB_KEY = 'sage-tablet'
 const TAB_DELAYS = [[30, '30 seconden'], [60, '1 minuut'], [300, '5 minuten'], [0, 'Nooit']]
 function tabPrefs() {
   let p = {}
   try { p = JSON.parse(localStorage.getItem(TAB_KEY) || '{}') || {} } catch {}
   return {
-    layout: ['auto', 'mobile', 'tablet'].includes(p.layout) ? p.layout : 'auto',
     delay: TAB_DELAYS.some(([v]) => v === p.delay) ? p.delay : 60,
     dim: p.dim === true
   }
@@ -722,10 +721,7 @@ function setTabPrefs(change) {
 // Automatisch: tablet als de kortste zijde van het venster minstens 700 CSS-pixels is. Daardoor blijven een liggende
 // telefoon en een smal split-view-venster mobiel, en wisselt draaien de weergave niet.
 const tabletAuto = () => Math.min(innerWidth, innerHeight) >= 700
-function isTablet() {
-  const l = tabPrefs().layout
-  return l === 'tablet' || (l === 'auto' && tabletAuto())
-}
+const isTablet = tabletAuto
 let tabWas = null
 addEventListener('resize', () => {
   const t = isTablet()
@@ -2447,12 +2443,12 @@ function themes() {
 function tabletSettings() {
   const p = tabPrefs(), tab = isTablet()
   const opt = (list, cur) => list.map(([v, t]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${t}</option>`).join('')
-  let h = '<h4>Dit apparaat</h4><div class="box tabSet">' +
-    `<label class="row selectRow"><span>Indeling<small>${p.layout === 'auto' ? 'Nu ' + (tabletAuto() ? 'tablet' : 'mobiel') + ' (kortste schermzijde ' + Math.round(Math.min(innerWidth, innerHeight)) + ' px)' : 'Vast gekozen voor dit apparaat'}</small></span><select data-tabpref="layout" aria-label="Indeling van Thuis">${opt([['auto', 'Automatisch'], ['mobile', 'Mobiel'], ['tablet', 'Tablet']], p.layout)}</select></label>`
-  if (tab) h += `<label class="row selectRow"><span>Rustmodus na<small>Zonder aanraken toont Thuis een rustig scherm met klok en weer</small></span><select data-tabpref="delay" aria-label="Rustmodus na">${opt(TAB_DELAYS, p.delay)}</select></label>
+  if (!tab) return ''
+  let h = '<h4>Rustmodus</h4><div class="box tabSet">'
+  h += `<label class="row selectRow"><span>Rustmodus na<small>Zonder aanraken toont Thuis een rustig scherm met klok en weer</small></span><select data-tabpref="delay" aria-label="Rustmodus na">${opt(TAB_DELAYS, p.delay)}</select></label>
 <div class="row"><span>'s Avonds dimmen<small>In rust van 21.00 tot 07.00 uur; de schermhelderheid blijft ongewijzigd</small></span><button role="switch" class="switch" aria-label="In rust 's avonds dimmen" aria-checked="${p.dim}" data-action="tabdim"></button></div>`
   h += '</div>'
-  if (tab) h += button('tabrest', 'Rustmodus nu', icon('moon') + '<div>Rustmodus nu<small>Thuis gaat direct in rust; tik om terug te keren</small></div>' + icon('arrow'), 'choice')
+  h += button('tabrest', 'Rustmodus nu', icon('moon') + '<div>Rustmodus nu<small>Thuis gaat direct in rust; tik om terug te keren</small></div>' + icon('arrow'), 'choice')
   return h
 }
 function morePage() {

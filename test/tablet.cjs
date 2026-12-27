@@ -150,8 +150,6 @@ const ROOT = path.join(__dirname, '..'), PORT = 8097, URL = 'http://127.0.0.1:' 
  await p.evaluate(() => { tabIdle.sleep(); tabIdle.sleep(); tabIdle.now() }); await p.clock.runFor(300); ok('herhaald activeren: één rustlaag', await p.evaluate(() => document.querySelectorAll('[data-wake]:not([hidden])').length === 1))
  await p.evaluate(() => tabIdle.wake())
  // Mobiel kiezen: geen rust, mobiele Thuis.
- await p.evaluate(() => { setTabPrefs({ layout: 'mobile' }); render() }); await p.clock.runFor(120000); ok('mobiel gekozen: mobiele Thuis, geen rust', await p.evaluate(() => !document.querySelector('.phone.tab') && !tabIdle.asleep && !tabIdle.ctl))
- await p.evaluate(() => { setTabPrefs({ layout: 'auto' }); render() })
  // Draaien: blijft tablet, het landschap past zich aan, ook in rust.
  await p.setViewportSize({ width: 768, height: 1024 }); await p.clock.runFor(800)
  ok('gedraaid naar staand: tablet', await p.evaluate(() => !!document.querySelector('.phone.tab')))

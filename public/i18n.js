@@ -1099,7 +1099,8 @@ const EN = {
 "waarden ingesteld": "values set",
 "\u0001 gebruiken": "Use \u0001",
 "1 minuten minder": "1 minute less",
-"1 minuten meer": "1 minute more"
+"1 minuten meer": "1 minute more",
+"Rustmodus": "Rest mode"
 }
 let trDom = () => {}
 const tr = (() => {
