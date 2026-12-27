@@ -988,10 +988,10 @@ body:not(.dark) .shade{background:#1d122677}
 /* Lampnaam wijzigen + lange namen netjes afkappen */
 .nameForm{display:flex;flex-direction:column;gap:1.4cqw;margin:1cqw 0 4cqw}
 .nameForm label{font-size:3.4cqw;font-weight:600;color:var(--muted)}
-.nameForm>div{display:flex;gap:2cqw}
-.nameForm input{flex:1;min-width:0;min-height:44px;padding:0 3.6cqw;border-radius:3.6cqw;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px}
+.nameForm>div{display:flex;gap:2cqw;align-items:stretch}
+.nameForm input{flex:1;min-width:0;min-height:44px;margin:0;padding:0 3.6cqw;border-radius:3.6cqw;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px}
 .nameForm input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.saveName{min-height:44px;padding:0 4cqw;border-radius:3.6cqw;background:var(--accent);color:var(--onAccent);font-weight:600}
+.saveName{min-height:44px;height:auto;margin:0;line-height:1.2;flex:none;padding:0 4cqw;border-radius:3.6cqw;background:var(--accent);color:var(--onAccent);font-weight:600}
 .nameForm small{display:flex;align-items:center;gap:1cqw;flex-wrap:wrap;font-size:3.2cqw;color:var(--muted)}
 .nameForm small .link{min-height:32px;padding:0;color:var(--tone);font-weight:600}
 .lightTile b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:break-word;hyphens:auto}

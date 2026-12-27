@@ -1226,9 +1226,9 @@ const climIcon = c => CLIM_SVG[['cool', 'coolmode'].includes(climTone(c)) || (c.
 const climTargetText = c => c.can.range ? climT(c.low, c) + ' – ' + climT(c.high, c) : c.can.target && c.target != null ? climT(c.target, c) : ''
 // ---------- Keuken: oven, magnetron en vaatwasser (Home Connect) ----------
 const KITCHEN_ICON = {
-  oven: '<svg aria-hidden="true" viewBox="-3 -3 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14q3 0 3 3v14q0 3-3 3H5q-3 0-3-3V5q0-3 3-3ZM2 8h20M6 5h.02M10 5h.02M16 5h2M7 11h10M8 18c-2-2 2-2 0-4M12 18c-2-2 2-2 0-4M16 18c-2-2 2-2 0-4"/></svg>',
-  microwave: '<svg aria-hidden="true" viewBox="-3 -3 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM16 4v16M5 10q2-2 4 0t4 0M5 14q2-2 4 0t4 0M19 9h.01M19 15h.01"/></svg>',
-  dishwasher: '<svg aria-hidden="true" viewBox="-3 -3 30 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2" width="19" height="20" rx="3"/><path d="M2.5 7.5h19M6 4.75h3M17.7 4.75h.1"/><circle cx="9.3" cy="14.5" r="4"/><path d="M13.7 10.6a4.1 4.1 0 0 1 0 7.8M6 18.6h12"/></svg>'
+  oven: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14q3 0 3 3v14q0 3-3 3H5q-3 0-3-3V5q0-3 3-3ZM2 8h20M6 5h.02M10 5h.02M16 5h2M7 11h10M8 18c-2-2 2-2 0-4M12 18c-2-2 2-2 0-4M16 18c-2-2 2-2 0-4"/></svg>',
+  microwave: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM16 4v16M5 10q2-2 4 0t4 0M5 14q2-2 4 0t4 0M19 9h.01M19 15h.01"/></svg>',
+  dishwasher: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2" width="19" height="20" rx="3"/><path d="M2.5 7.5h19M6 4.75h3M17.7 4.75h.1"/><circle cx="9.3" cy="14.5" r="4"/><path d="M13.7 10.6a4.1 4.1 0 0 1 0 7.8M6 18.6h12"/></svg>'
 }
 const hhmm = iso => new Date(iso).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })
 // Resterende tijd loopt in de app door tussen twee updates van Home Assistant.
