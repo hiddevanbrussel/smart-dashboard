@@ -648,7 +648,42 @@ main.addEventListener('click', e => {
   const b = wx.canvas.getBoundingClientRect()
   if (e.clientY < b.top) return
   wx.scene.react(...wx.scene.toScene(e.clientX - b.left, e.clientY - b.top))
+  if (ny.fx && main.querySelector('canvas.nyCanvas') === ny.canvas) ny.fx.tap(e)
 })
+
+
+// ---------- Jaarwisseling (alleen mobiele Thuis) ----------
+// Vuurwerk boven de woning op oudejaarsavond en nieuwjaarsnacht, met een klein label onder de tijd. Tijden volgen de klok
+// van de woning (tijdzone uit Home Assistant). Eén canvas voor de sessie, dat bij elke weergave wordt teruggezet (zoals het weer);
+// buiten Thuis of op een tablet wordt het opgeruimd. Het label staat los in de opmaak (geen nieuwe weergave per seconde).
+const ny = { fx: null, canvas: null, text: '', off: false }
+function homeClock() {
+  const p = {}
+  for (const x of new Intl.DateTimeFormat('en-US', { timeZone: agZone(), year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now()))) p[x.type] = +x.value
+  return new Date(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second)
+}
+const yearOn = () => !ny.off && typeof newYearPhase === 'function' && newYearPhase(homeClock()).stage !== 'off'
+const yearLayer = () => yearOn() ? '<canvas class="nyCanvas" aria-hidden="true"></canvas>' : ''
+const yearLabel = () => ny.off || typeof newYearPhase !== 'function' ? '' : newYearPhase(homeClock()).label
+function yearChip() {
+  if (ny.off || typeof newYearPhase !== 'function') return ''
+  const label = yearLabel()
+  return `<span class="nyChip"${label ? '' : ' hidden'}></span>`
+}
+// Het label: mountYear schrijft via dit object naar het label dat nu in de pagina staat.
+const nyLabel = {
+  set textContent(v) { ny.text = v; const el = main.querySelector('.nyChip'); if (el && el.textContent !== v) el.textContent = v },
+  set hidden(v) { const el = main.querySelector('.nyChip'); if (el && el.hidden !== v) el.hidden = v }
+}
+function syncYear() {
+  const slot = main.querySelector('canvas.nyCanvas')
+  if (!slot) { if (ny.fx) { ny.fx.destroy(); ny.fx = null; ny.canvas = null } return }
+  if (typeof mountYear !== 'function') return
+  if (ny.canvas && slot !== ny.canvas) slot.replaceWith(ny.canvas)
+  else if (!ny.canvas) { ny.canvas = slot; ny.fx = mountYear(slot, nyLabel, homeClock) }
+  const chip = main.querySelector('.nyChip')
+  if (chip && ny.text && chip.textContent !== ny.text) chip.textContent = ny.text
+}
 
 // ---------- Afval (Afvalwijzer) ----------
 // Vandaag tot middernacht, morgen vanaf het ingestelde uur (standaard 15.00, lokale tijd van de woning).
@@ -693,9 +728,9 @@ function home() {
     groups.map(g => `<span class="grp"><span class="when">${safe(g.when)}</span>` + g.types.map(x => `<span class="kind" style="--dot:${WASTE[x].lid}">${safe(WASTE[x].name)}</span>`).join('') + '</span>').join(''), 'wasteNote' + (kinds > 1 ? ' multi' : '')) : ''
   const binHit = groups.length ? button('modal:waste', 'Ophaaldag bekijken, ' + groups.map(d => d.when + ' ' + wasteNames(d.types)).join('; '), '', 'binHit') : ''
   return `<div class="phone front hasnav" style="--homeSky:${ui.wxTop || bar}"><div><div class="scroll pagescroll"><div class="land ${darkSky ? 'nightsky' : ''}" style="--sky:${ui.wxTop || bar}" data-wxland>
- <canvas class="wxCanvas" aria-hidden="true"></canvas>
+ <canvas class="wxCanvas" aria-hidden="true"></canvas>${yearLayer()}
  <header class="homeHead">${pill}${note}</header>${binHit}
- <h1>Mijn woning</h1><p><span class="clock">${safe(loc)}${scene.unknown ? ' · weer onbekend' : ''}</span></p></div>
+ <h1>Mijn woning</h1><p><span class="clock">${safe(loc)}${scene.unknown && !yearLabel() ? ' · weer onbekend' : ''}</span>${yearChip()}</p></div>
  <div class="dock">${banner()}${values(vals)}
  ${favorites()}</div></div>
  ${nav('home')}</div>${overlay()}</div>`
@@ -2804,6 +2839,7 @@ function render() {
   const newFx = main.querySelector('.fx')
   if (oldFx && newFx && oldFx.dataset.key === newFx.dataset.key) newFx.replaceWith(oldFx)
   syncWeather()
+  syncYear()
   syncMediaDetail()
   if (mpFocus && mp.el?.contains(mpFocus)) mpFocus.focus({ preventScroll: true })
   if (rollFocus) main.querySelector('.rollbar')?.focus({ preventScroll: true })
@@ -3643,7 +3679,7 @@ setInterval(() => {
     n.textContent = duration(base + (n.dataset.live === 'true' ? Math.max(0, (now() - at) / 1000) : 0))
   }
   const c = main.querySelector('.clock')
-  if (c) c.textContent = [S.ha.location, clock(new Date(now()))].filter(Boolean).join(' · ') + (ui.wxScene?.unknown ? ' · weer onbekend' : '')
+  if (c) c.textContent = [S.ha.location, clock(new Date(now()))].filter(Boolean).join(' · ') + (ui.wxScene?.unknown && !(c.closest('.front') && yearLabel()) ? ' · weer onbekend' : '')
   // Rustmodus op de tablet: klok, datum en avonddimmen bijwerken zonder de pagina opnieuw op te bouwen.
   const rt = main.querySelector('.tRestTime')
   if (rt) {

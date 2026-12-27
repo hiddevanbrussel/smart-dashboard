@@ -1129,7 +1129,9 @@ const EN = {
 "Cyaan": "Cyan",
 "roze": "pink",
 "wit": "white",
-"Wit": "White"
+"Wit": "White",
+"\u0001 over \u0001": "\u0001 in \u0001",
+"Gelukkig \u0001!": "Happy \u0001!"
 }
 let trDom = () => {}
 const tr = (() => {

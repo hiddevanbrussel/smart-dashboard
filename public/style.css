@@ -2125,3 +2125,14 @@ body:not(.dark) .mBig{background:#f2eef7}
 .paints .paint:active .pSw{transform:scale(.94)}
 .ctlNote{margin:0;font-size:3.3cqw;color:var(--muted)}
 .lampCtl .lampScene{display:block;width:100%;max-width:none;min-height:44px;padding:0 3.6cqw;border-radius:3.6cqw;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px}
+
+/* Jaarwisseling op de mobiele Thuis: vuurwerk over de scène (het dak blijft vrij via het masker in jaarwisseling.js), onder tekst en knoppen.
+   Het label staat op dezelfde regel als de tijd, zodat het niet onder de afvalmelding verdwijnt en de pagina niet verspringt. */
+.front .land .nyCanvas{position:absolute;left:0;bottom:0;width:100%;height:auto;aspect-ratio:440/404;display:block;z-index:0;pointer-events:none}
+.land p:has(> .nyChip:not([hidden])){display:flex;align-items:center;gap:2cqw;min-width:0;padding-right:2cqw}
+.land p:has(> .nyChip:not([hidden])) .clock{flex:0 0 auto;white-space:nowrap}
+.land .nyChip{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;display:block;align-items:center;gap:1.2cqw;white-space:nowrap;padding:.6cqw 2.4cqw;border-radius:99px;font-size:3.2cqw;line-height:1.35;font-weight:600;font-variant-numeric:tabular-nums;color:#ffe5a7;background:#ffffff16;border:1px solid #ffffff20}
+.land .nyChip::before{content:'✦';font-size:.9em}
+.land:not(.nightsky) .nyChip{color:#173529;background:#ffffff8a;border-color:#ffffffa0}
+.land .nyChip[hidden]{display:none}
+@media(max-height:740px){.land p:has(> .nyChip:not([hidden])){padding-right:27cqw}}
