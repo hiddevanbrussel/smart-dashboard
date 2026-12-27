@@ -27,9 +27,9 @@ const title = (t, sub = '') => '<h2>' + t + '</h2>' + (sub ? '<p>' + sub + '</p>
 const line = (a, i, t, s = '', cls = '') => button(a, t, icon(i) + '<div>' + t + (s ? '<small>' + s + '</small>' : '') + '</div>' + icon('arrow'), 'choice ' + cls)
 const values = arr => '<div class="numbers">' + arr.map(([k, v, a]) => '<div' + (a ? ' data-action="' + a + '" role="button" tabindex="0"' : '') + '><b>' + v + '</b><small>' + k + '</small></div>').join('') + '</div>'
 const now = () => Date.now() - skew
-const nl = (v, d = 0) => Number(v).toLocaleString('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d })
-const clock = d => d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })
-const stamp = d => d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })
+const nl = (v, d = 0) => Number(v).toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d })
+const clock = d => d.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })
+const stamp = d => d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' })
 const days = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo']
 const dayId = d => (d.getDay() + 6) % 7
 const duration = s => Math.floor(s / 60) + ':' + String(Math.floor(s) % 60).padStart(2, '0')
@@ -234,10 +234,10 @@ function agTodayText() {
 function agRow() {
   const text = agTodayText(), to = agConfigs().length ? 'go:agenda' : 'go:agendaset'
   // Kaart in dezelfde stijl als de muziekkaart: datumblokje, Vandaag + samenvatting, pijl.
-  const n = new Date(), mon = n.toLocaleDateString('nl-NL', { month: 'short', timeZone: agZone() }).replace('.', ''), day = n.toLocaleDateString('nl-NL', { day: 'numeric', timeZone: agZone() })
+  const n = new Date(), mon = n.toLocaleDateString(LOC, { month: 'short', timeZone: agZone() }).replace('.', ''), day = n.toLocaleDateString(LOC, { day: 'numeric', timeZone: agZone() })
   return `<div class="musicCard agCard">${button(to, 'Vandaag, ' + text + '. Agenda openen', `<span class="mcArt agDay" aria-hidden="true"><small>${safe(mon)}</small><b>${safe(day)}</b></span><span class="mcText"><b>Vandaag</b><small>${safe(text)}</small></span>`, 'mcOpen')}${button(to, 'Agenda openen', icon('arrow'), 'mcBtn')}</div>`
 }
-const agLabel = (date, opts = { weekday: 'long', day: 'numeric', month: 'long' }) => { const s = new Date(date + 'T12:00Z').toLocaleDateString('nl-NL', { ...opts, timeZone: 'UTC' }); return s[0].toUpperCase() + s.slice(1) }
+const agLabel = (date, opts = { weekday: 'long', day: 'numeric', month: 'long' }) => { const s = new Date(date + 'T12:00Z').toLocaleDateString(LOC, { ...opts, timeZone: 'UTC' }); return s[0].toUpperCase() + s.slice(1) }
 // Herkenbaar icoon op basis van soort of titel; anders een kalender.
 const AG_ICON = [[/school|proefwerk|huiswerk|toets|ouderavond|rapport|mentor/i, 'school'], [/tandarts|dokter|huisarts|arts\b|ziekenhuis|fysio|orthodont/i, 'doctor'], [/sport|training|voetbal|hockey|taekwondo|judo|zwem|gym|tennis|turnen|atletiek|fitness/i, 'sport'],
   [/dans|ballet|muziek|piano|gitaar|zang|koor|band/i, 'music'], [/verjaardag|jarig|feest/i, 'cake'], [/vakantie|vlucht|reis|vliegveld/i, 'plane'], [/\bwerk\b|vergadering|meeting|kantoor/i, 'work'],
@@ -667,7 +667,7 @@ const wasteNames = types => types.map(t => WASTE[t].name).join(' + ')
 const wasteText = groups => groups.map(d => d.when + ' · ' + wasteNames(d.types)).join(' · ')
 function wasteSheet() {
   const plan = wastePlan(), groups = wasteGroups(plan)
-  const fmt = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  const fmt = new Intl.DateTimeFormat(LOC, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
   const day = d => fmt.format(new Date(d + 'T00:00:00Z'))
   let h = `<header><h3>Afval ophalen</h3>${button('close', 'Sluiten', icon('close'))}</header>`
   for (const g of groups) {
@@ -768,7 +768,7 @@ function tabletHome() {
   const favs = `<div class="favHead">${'<h3>Favorieten</h3>'}${button('modal:favs', 'Favorieten aanpassen', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>', 'favAdd')}</div>` +
     (list.length ? `<div class="favs tFavs">${list.map(k => `<div class="tCell${tall(k) ? ' tall' : ''}">${k === 'agenda' ? agRow() : k === 'music' ? musicCard() : favCard(k)}</div>`).join('')}</div>` : '<p class="notice">Nog geen favorieten. Voeg ze toe met de plusknop.</p>')
   const d = new Date(now())
-  const date = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })
+  const date = d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' })
   return `<div class="phone tab front${rest ? ' rest' : ''}${rest && tabDimNow() ? ' tDim' : ''}" style="--homeSky:${ui.wxTop || h.bar}">
  <div class="tabUnit"><div class="tabHome" ${ui.modal || rest ? 'inert' : ''}>
   <div class="tLand land ${h.darkSky ? 'nightsky' : ''}" style="--sky:${ui.wxTop || h.bar}" data-wxland>
@@ -1209,8 +1209,8 @@ const CLIM_SVG = {
 }
 const climGone = c => !S.ha.connected || ['unknown', 'unavailable'].includes(c.state)
 const climOn = c => !climGone(c) && c.state !== 'off'
-const climT = (v, c) => v == null ? '—' : v.toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (c.unit === '°F' ? '°F' : '°')
-const climSay = (v, c) => v == null ? 'onbekend' : v.toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + (c.unit === '°F' ? ' graden Fahrenheit' : ' graden')
+const climT = (v, c) => v == null ? '—' : v.toLocaleString(LOC, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (c.unit === '°F' ? '°F' : '°')
+const climSay = (v, c) => v == null ? 'onbekend' : v.toLocaleString(LOC, { maximumFractionDigits: 1 }) + (c.unit === '°F' ? ' graden Fahrenheit' : ' graden')
 // Kleur: uit de activiteit (heating/cooling/idle). Uit gaat voor; zonder activiteit de ingestelde stand.
 function climTone(c) {
   if (climGone(c)) return 'gone'
@@ -1232,9 +1232,9 @@ const climTargetText = c => c.can.range ? climT(c.low, c) + ' – ' + climT(c.hi
 const KITCHEN_ICON = {
   oven: '<svg aria-hidden="true" viewBox="-3 -3 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14q3 0 3 3v14q0 3-3 3H5q-3 0-3-3V5q0-3 3-3ZM2 8h20M6 5h.02M10 5h.02M16 5h2M7 11h10M8 18c-2-2 2-2 0-4M12 18c-2-2 2-2 0-4M16 18c-2-2 2-2 0-4"/></svg>',
   microwave: '<svg aria-hidden="true" viewBox="-3 -3 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM16 4v16M5 10q2-2 4 0t4 0M5 14q2-2 4 0t4 0M19 9h.01M19 15h.01"/></svg>',
-  dishwasher: '<svg aria-hidden="true" viewBox="-3 -3 30 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14q3 0 3 3v14q0 3-3 3H5q-3 0-3-3V5q0-3 3-3ZM2 8h20M6 5h.02M15 5h3M5 18h14M8 18c-3-3-2-6 2-7m2 7c-3-3-2-6 2-7m2 7c-3-3-2-6 2-7"/></svg>'
+  dishwasher: '<svg aria-hidden="true" viewBox="-3 -3 30 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2" width="19" height="20" rx="3"/><path d="M2.5 7.5h19M6 4.75h3M17.7 4.75h.1"/><circle cx="9.3" cy="14.5" r="4"/><path d="M13.7 10.6a4.1 4.1 0 0 1 0 7.8M6 18.6h12"/></svg>'
 }
-const hhmm = iso => new Date(iso).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })
+const hhmm = iso => new Date(iso).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })
 // Resterende tijd loopt in de app door tussen twee updates van Home Assistant.
 function kitchenRemaining(k) {
   if (!Number.isFinite(k.remainingSeconds)) return null
@@ -2708,6 +2708,7 @@ function render() {
   const climFocus = document.activeElement?.classList?.contains('cbar') ? document.activeElement.dataset.which : null
   const oldFx = main.querySelector('.fx'), sheetTop = main.querySelector('.wxSheet')?.scrollTop || 0
   main.innerHTML = html
+  trDom(main)
   // Het weereffect laten doorlopen in plaats van opnieuw te starten.
   const newFx = main.querySelector('.fx')
   if (oldFx && newFx && oldFx.dataset.key === newFx.dataset.key) newFx.replaceWith(oldFx)
@@ -3543,7 +3544,7 @@ setInterval(() => {
   if (rt) {
     const d = new Date(now())
     rt.textContent = clock(d)
-    main.querySelector('.tRestDate').textContent = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })
+    main.querySelector('.tRestDate').textContent = d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' })
     main.querySelector('.phone.tab')?.classList.toggle('tDim', tabIdle.asleep && tabDimNow())
   }
 }, 1000)

@@ -13,7 +13,7 @@ const ROOT = path.join(__dirname, '..'), PORT = 8097, URL = 'http://127.0.0.1:' 
  const ok = (name, v) => { console.log((v ? '  ✓ ' : '  ✗ ') + name); if (!v) process.exitCode = 1 }
  // Weergave per schermmaat: tablet vanaf een kortste zijde van 700 px; liggende telefoon en smalle split view blijven mobiel.
  for (const [w, h, tab] of [[1024, 768, true], [1180, 820, true], [768, 1024, true], [390, 844, false], [844, 390, false], [507, 768, false]]) {
-  const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true })
+  const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true, locale: 'nl-NL' })
   await p.goto(URL); await p.waitForSelector('.phone', { state: 'attached' })
   const r = await p.evaluate(() => {
    const t = document.querySelector('.phone.tab'); if (!t) return { tab: false }
@@ -27,7 +27,7 @@ const ROOT = path.join(__dirname, '..'), PORT = 8097, URL = 'http://127.0.0.1:' 
  }
  // Apparaten: raster per schermmaat, zoeken, Wijzig, details openen en sluiten zonder bediening.
  for (const [w, h, cols] of [[1024, 768, 4], [1180, 820, 4], [768, 1024, 3], [390, 844, 2]]) {
-  const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true })
+  const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true, locale: 'nl-NL' })
   await p.goto(URL); await p.waitForSelector('.phone', { state: 'attached' })
   await p.evaluate(() => go('lights')); await p.waitForTimeout(300)
   const r = await p.evaluate(() => ({ cols: getComputedStyle(document.querySelector('.lightGrid')).gridTemplateColumns.split(' ').length, tab: !!document.querySelector('.phone.tab.lightsPage'), wide: Math.max(...[...document.querySelectorAll('.lightTile')].map(t => t.getBoundingClientRect().right)) <= innerWidth + 1,
@@ -38,7 +38,7 @@ const ROOT = path.join(__dirname, '..'), PORT = 8097, URL = 'http://127.0.0.1:' 
   await p.close()
  }
  {
-  const p = await b.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true })
+  const p = await b.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true, locale: 'nl-NL' })
   const errs = []; p.on('pageerror', e => errs.push(e.message))
   const posts = []; p.on('request', r => { if (r.method() !== 'GET' && !/\/api\/(settings|events)/.test(r.url())) posts.push(r.method() + ' ' + r.url().replace(/.*\/api/, '')) })
   await p.goto(URL); await p.waitForSelector('.phone', { state: 'attached' })
@@ -88,7 +88,7 @@ const ROOT = path.join(__dirname, '..'), PORT = 8097, URL = 'http://127.0.0.1:' 
   ok('Apparaten: geen paginafouten ' + JSON.stringify(errs), errs.length === 0)
   await p.close()
  }
- const ctx = await b.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true })
+ const ctx = await b.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, locale: 'nl-NL' })
  const p = await ctx.newPage(); p.setDefaultTimeout(5000)
  const errs = []; p.on('pageerror', e => errs.push(e.message))
  const posts = []; p.on('request', r => { if (r.method() !== 'GET' && !/\/api\/(settings|read|events)/.test(r.url())) posts.push(r.method() + ' ' + r.url().replace(/.*\/api/, '') + ' ' + (r.postData() || '')) })
@@ -161,6 +161,26 @@ const ROOT = path.join(__dirname, '..'), PORT = 8097, URL = 'http://127.0.0.1:' 
  ok('canvas volgt de nieuwe maat', await p.evaluate(() => { const c = document.querySelector('.wxCanvas'); return Math.abs(c.width / Math.min(2, devicePixelRatio || 1) - c.clientWidth) < 2 }))
  await p.evaluate(() => tabIdle.wake())
  ok('geen paginafouten ' + JSON.stringify(errs), errs.length === 0)
+
+ // Taal: volgt het apparaat. Nederlands blijft Nederlands; een Engels apparaat krijgt Engels, namen uit Home Assistant blijven gelijk.
+ for (const [loc, want] of [['nl-NL', { nav: 'Apparaten', lang: 'nl' }], ['en-GB', { nav: 'Devices', lang: 'en' }]]) {
+  const p = await b.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, locale: loc }); const e = []
+  p.on('pageerror', x => e.push(x.message))
+  await p.goto(URL); await p.waitForSelector('nav', { state: 'attached' }); await p.waitForTimeout(600)
+  const r = await p.evaluate(() => ({ lang: document.documentElement.lang, nav: [...document.querySelectorAll('nav button')].map(b => b.textContent.trim()) }))
+  ok(loc + ': taal ' + r.lang, r.lang === want.lang)
+  ok(loc + ': menu ' + r.nav.join(','), r.nav.includes(want.nav))
+  if (loc === 'en-GB') {
+   await p.evaluate(() => go('lights')); await p.waitForTimeout(500)
+   const t = await p.evaluate(() => ({ sum: document.querySelector('.lightsPage header p, .lightsPage .sub, .lightsPage small')?.textContent || '', body: document.body.innerText }))
+   ok('en-GB: Apparaten in het Engels', /lights on|All off/.test(t.body) && !/lampen aan|spelers aan/.test(t.body))
+   ok('en-GB: kamernaam uit Home Assistant blijft', /Keuken/.test(t.body))
+   await p.evaluate(() => go('more')); await p.waitForTimeout(400)
+   ok('en-GB: Meer heeft geen taalinstelling', !/Language|Taal/.test(await p.evaluate(() => document.body.innerText)))
+  }
+  ok(loc + ': geen paginafouten ' + JSON.stringify(e), e.length === 0)
+  await p.close()
+ }
  await b.close()
  } finally { sim.kill() }
 })().catch(e => { console.error(e); process.exit(1) })
