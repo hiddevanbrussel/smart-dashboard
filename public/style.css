@@ -1560,8 +1560,9 @@ nav button svg.vacuum-icon{width:28px;height:28px}
 .mRoomPick{margin:0 0 3cqw;width:100%;box-sizing:border-box}
 .mRoomPick select{text-align:left;text-align-last:left;max-width:none;font-size:16px}
 .mRoomPick>svg{width:18px;height:18px;flex:none}
-.mTabs{display:flex;gap:2cqw;margin:0 0 2cqw;overflow-x:auto}
-.mTabs button,.dark .mTabs button{flex:none;min-height:40px;padding:0 4cqw;border-radius:99px;background:var(--card);color:var(--ink);box-shadow:none;font-weight:500;width:auto}
+.mTabs{display:flex;gap:1.4cqw;margin:0 0 2cqw;overflow-x:auto;scrollbar-width:none}
+.mTabs::-webkit-scrollbar{display:none}
+.mTabs button,.dark .mTabs button{flex:1 0 auto;min-height:40px;padding:0 2.4cqw;font-size:clamp(12.5px,3.7cqw,16px);border-radius:99px;background:var(--card);color:var(--ink);box-shadow:none;font-weight:500;width:auto}
 .dark .mTabs button{background:#2f223d}
 .mTabs button[aria-selected=true],.dark .mTabs button[aria-selected=true]{background:var(--accent);color:var(--onAccent)}
 .mH{margin:5cqw 0 3cqw;font-size:5.2cqw}

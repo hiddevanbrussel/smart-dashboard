@@ -1100,7 +1100,14 @@ const EN = {
 "\u0001 gebruiken": "Use \u0001",
 "1 minuten minder": "1 minute less",
 "1 minuten meer": "1 minute more",
-"Rustmodus": "Rest mode"
+"Rustmodus": "Rest mode",
+"Zenders": "Stations",
+"Favoriete zenders": "Favourite stations",
+"Alle zenders": "All stations",
+"Meer zenders laden": "Load more stations",
+"Nog geen radiozenders in je bibliotheek. Voeg ze toe in Music Assistant, bijvoorbeeld via TuneIn of Radio Browser.": "No radio stations in your library yet. Add them in Music Assistant, for example through TuneIn or Radio Browser.",
+"Nummers, artiesten, afspeellijsten, radio": "Tracks, artists, playlists, radio",
+"Zenders laden…": "Loading stations…"
 }
 let trDom = () => {}
 const tr = (() => {

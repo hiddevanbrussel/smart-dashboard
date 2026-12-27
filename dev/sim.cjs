@@ -356,20 +356,21 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
         const tr = (i, name, artist) => ({ media_type: 'track', uri: 'library://track/' + i, name, favorite: favs.has(i), artists: [{ name: artist }], album: { name: 'Album', image: 'http://127.0.0.1:' + server.address().port + '/img/cover?' + i } })
         const tracks = [tr(1, 'Blue in Green', 'Miles Davis'), tr(2, 'So What', 'Miles Davis'), tr(3, 'Blue in Green', 'Bill Evans'), tr(4, 'Hibernation', 'DI-RECT'), tr(5, 'Een heel lang nummer met een titel die echt niet op één regel past', 'Iemand')]
         const lists = [{ media_type: 'playlist', uri: 'library://playlist/1', name: 'Onderweg', image: 'http://127.0.0.1:' + server.address().port + '/img/cover', favorite: true }, { media_type: 'playlist', uri: 'library://playlist/2', name: 'Rustige avond', image: null }, ...['Kerst Top 100', 'Zondagochtend', 'Hardlopen', 'Nieuwe releases'].map((name, i) => ({ media_type: 'playlist', uri: 'library://playlist/' + (i + 3), name, owner: 'Apple Music', image: 'http://127.0.0.1:' + server.address().port + '/img/cover?p' + i }))]
+        const radios = [['npo2', 'NPO Radio 2', true], ['538', 'Radio 538', false], ['qmusic', 'Qmusic', true], ['sky', 'Sky Radio', false], ['bnr', 'BNR Nieuwsradio', false]].map(([k, name, fav]) => ({ media_type: 'radio', uri: 'tunein://radio/' + k, name, favorite: fav, image: 'http://127.0.0.1:' + server.address().port + '/img/cover?r' + k }))
         if (m.service === 'get_library') {
           if (d.config_entry_id !== 'MAENTRY1') return fail('Onbekende installatie')
-          let items = d.media_type === 'playlist' ? lists : d.media_type === 'track' ? tracks : []
+          let items = d.media_type === 'playlist' ? lists : d.media_type === 'track' ? tracks : d.media_type === 'radio' ? radios : []
           if (d.favorite) items = items.filter(x => x.favorite)
           ok({ context: {}, response: { items: items.slice(d.offset || 0, (d.offset || 0) + (d.limit || 25)), limit: d.limit, offset: d.offset || 0 } })
         } else if (m.service === 'search') {
           const q = String(d.name).toLowerCase()
-          setTimeout(() => ok({ context: {}, response: { tracks: tracks.filter(x => x.name.toLowerCase().includes(q) || x.artists[0].name.toLowerCase().includes(q)), playlists: lists.filter(x => x.name.toLowerCase().includes(q)), albums: [], artists: [] } }), q.length < 3 ? 400 : 60)
+          setTimeout(() => ok({ context: {}, response: { tracks: tracks.filter(x => x.name.toLowerCase().includes(q) || x.artists[0].name.toLowerCase().includes(q)), playlists: lists.filter(x => x.name.toLowerCase().includes(q)), albums: [], artists: [], radio: radios.filter(x => x.name.toLowerCase().includes(q)) } }), q.length < 3 ? 400 : 60)
         } else if (m.service === 'get_queue') {
           const id = m.target.entity_id
           if (id !== 'media_player.keuken') return fail('The player is not playing from a Music Assistant queue')
           ok({ context: {}, response: { [id]: { queue_id: 'q', active: true, current_item: { media_item: tracks[0] }, next_item: { media_item: tracks[3] }, items: [] } } })
         } else if (m.service === 'play_media') {
-          const id = m.target.entity_id, t2 = tracks.find(x => x.uri === d.media_id) || lists.find(x => x.uri === d.media_id)
+          const id = m.target.entity_id, t2 = tracks.find(x => x.uri === d.media_id) || lists.find(x => x.uri === d.media_id) || radios.find(x => x.uri === d.media_id)
           ok(null)
           if (d.enqueue === 'play' && t2) setTimeout(() => set(id, 'playing', { media_title: t2.name, media_artist: t2.artists?.[0]?.name || '', media_position: 0, media_position_updated_at: new Date().toISOString() }), 40)
         } else fail('Onbekende actie')

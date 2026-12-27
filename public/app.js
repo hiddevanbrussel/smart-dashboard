@@ -971,7 +971,7 @@ function sendMedia(id, action, value) {
 // ---------- Muziek (Music Assistant, ontwerp 'Muziek en menu') ----------
 // Eén gedeelde spelerstatus: de kaart op Thuis, de minispeler in de bibliotheek en de detailspeler tonen dezelfde
 // (groeps)speler uit S.ha.media. Navigeren start of stopt nooit muziek; alleen expliciete knoppen sturen opdrachten.
-ui.music = { player: store.get('musicPlayer', null), tab: 'foryou', cache: {}, searching: false, q: '', results: null, seq: 0, status: null, statusAt: 0, pages: 1, timer: 0, busy: '' }
+ui.music = { player: store.get('musicPlayer', null), tab: 'foryou', rpages: 1, cache: {}, searching: false, q: '', results: null, seq: 0, status: null, statusAt: 0, pages: 1, timer: 0, busy: '' }
 // Alle Music Assistant-spelers, ook als je ze onder Apparaten verbergt (daar verberg je vaak juist de MA-dubbelganger).
 const maPlayers = () => (S?.ha.media || []).filter(m => m.ma)
 // Speakers die je bij Muziek kunt kiezen (Meer → Muziek); alle MA-spelers min de uitgezette.
@@ -1071,18 +1071,18 @@ function musicPage() {
   if (!S.ha.connected) html += '<p class="warn">Home Assistant is niet verbonden.</p>'
   else if (!players.length) html += `<div class="agEmpty"><p>Er is geen Music Assistant-speler gevonden. Controleer de Music Assistant-integratie in Home Assistant.</p></div>`
   if (players.length && ui.music.searching) {
-    html += `<label class="mSearch">${icon('search')}<input type="search" data-field="musicq" value="${safe(ui.music.q)}" placeholder="Nummers, artiesten, afspeellijsten" aria-label="Zoeken in muziek" autocomplete="off" enterkeyhint="search"></label>`
+    html += `<label class="mSearch">${icon('search')}<input type="search" data-field="musicq" value="${safe(ui.music.q)}" placeholder="Nummers, artiesten, afspeellijsten, radio" aria-label="Zoeken in muziek" autocomplete="off" enterkeyhint="search"></label>`
     const r = ui.music.results
     if (ui.music.q.trim().length < 2) html += '<p class="mNote">Typ minstens twee tekens.</p>'
     else if (!r) html += '<p class="mNote" role="status">Zoeken…</p>'
     else if (r.err) html += `<p class="mNote" role="alert">${safe(r.err)}</p>`
     else {
       const sec = (t, list, card) => list?.length ? `<h3 class="mH">${t}</h3>` + (card ? `<div class="mGrid">${list.map(x => mCard(x, dis)).join('')}</div>` : `<ul class="mList">${list.map(x => mRow(x, dis)).join('')}</ul>`) : ''
-      const out = sec('Nummers', r.tracks) + sec('Afspeellijsten', r.playlists, true) + sec('Albums', r.albums, true) + sec('Artiesten', r.artists)
+      const out = sec('Nummers', r.tracks) + sec('Afspeellijsten', r.playlists, true) + sec('Albums', r.albums, true) + sec('Radio', r.radio, true) + sec('Artiesten', r.artists)
       html += out || '<p class="mNote">Niets gevonden.</p>'
     }
   } else if (players.length) {
-    const tabs = [['foryou', 'Voor jou'], ['favs', 'Favorieten'], ['tracks', 'Nummers']]
+    const tabs = [['foryou', 'Voor jou'], ['favs', 'Favorieten'], ['tracks', 'Nummers'], ['radio', 'Radio']]
     html += `<div class="mTabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" data-action="mtab:${k}" aria-selected="${ui.music.tab === k}">${l}</button>`).join('')}</div>`
     if (ui.music.tab === 'foryou') {
       // Rijen zoals gekozen in Meer → Muziek; standaard Recent afgespeeld en Afspeellijsten.
@@ -1099,6 +1099,22 @@ function musicPage() {
       const ft = mFetch('favt', '/api/music/library?type=track&favorite=1&order=name'), fp = mFetch('favp', '/api/music/library?type=playlist&favorite=1&order=name')
       if (fp.data?.items.length) html += '<h3 class="mH">Afspeellijsten</h3>' + `<div class="mGrid">${fp.data.items.map(x => mCard(x, dis)).join('')}</div>`
       html += '<h3 class="mH">Nummers</h3>' + (mState(ft, 'Favorieten') || (ft.data.items.length ? `<ul class="mList">${ft.data.items.map(x => mRow(x, dis)).join('')}</ul>` : '<p class="mNote">Nog geen favoriete nummers in Music Assistant.</p>'))
+    } else if (ui.music.tab === 'radio') {
+      // Radiozenders uit de bibliotheek van Music Assistant (bijvoorbeeld via TuneIn of Radio Browser); tik = direct afspelen.
+      const fr = mFetch('favr', '/api/music/library?type=radio&favorite=1&order=name')
+      let all = [], more = false, state = ''
+      for (let i = 0; i < ui.music.rpages; i++) {
+        const c = mFetch('radio' + i, '/api/music/library?type=radio&order=name&offset=' + i * 40)
+        if (!c.data) { state = mState(c, 'Zenders'); break }
+        all = all.concat(c.data.items); more = c.data.more
+      }
+      const favs = fr.data?.items || [], favSet = new Set(favs.map(x => x.uri)), rest = all.filter(x => !favSet.has(x.uri))
+      const grid = list => `<div class="mGrid">${list.map(x => mCard(x, dis)).join('')}</div>`
+      if (favs.length) html += '<h3 class="mH">Favoriete zenders</h3>' + grid(favs)
+      if (rest.length) html += `<h3 class="mH">${favs.length ? 'Alle zenders' : 'Zenders'}</h3>` + grid(rest)
+      if (!favs.length && !all.length) html += state || '<p class="mNote">Nog geen radiozenders in je bibliotheek. Voeg ze toe in Music Assistant, bijvoorbeeld via TuneIn of Radio Browser.</p>'
+      else if (state) html += state
+      if (more && !state) html += button('mmoreradio', 'Meer zenders laden', 'Meer laden', 'link mMore')
     } else {
       let all = [], more = false, state = ''
       for (let i = 0; i < ui.music.pages; i++) {
@@ -2774,6 +2790,7 @@ function handle(a) {
   if (kind === 'mcpp') { const m = S.ha.media.find(x => x.id === arg); if (m) mpSend(arg, 'play_pause').catch(() => {}); return }
   if (kind === 'mtab') { ui.music.tab = arg; return render() }
   if (kind === 'mmore') { ui.music.pages++; return render() }
+  if (kind === 'mmoreradio') { ui.music.rpages++; return render() }
   if (kind === 'musicsearch') { ui.music.searching = !ui.music.searching; if (!ui.music.searching) { ui.music.q = ''; ui.music.results = null; ui.music.seq++ } render(); if (ui.music.searching) main.querySelector('[data-field="musicq"]')?.focus(); return }
   if (kind === 'mplay') return musicPlay(arg, 'play')
   if (kind === 'mlpplay' || kind === 'mlpnext' || kind === 'mlpadd') { ui.modal = null; render(); return musicPlay(arg, kind === 'mlpplay' ? 'play' : kind === 'mlpnext' ? 'next' : 'add') }
@@ -2815,7 +2832,7 @@ function handle(a) {
     const setAll = v => { for (const x of items) if (x.uri === arg) x.fav = v }
     setAll(!was); render()
     return call('POST', '/api/music', { action: 'fav', uri: arg, on: !was })
-      .then(() => { delete ui.music.cache.favt; delete ui.music.cache.favp; toast(was ? 'Uit favorieten gehaald' : 'Aan favorieten toegevoegd') })
+      .then(() => { delete ui.music.cache.favt; delete ui.music.cache.favp; delete ui.music.cache.favr; toast(was ? 'Uit favorieten gehaald' : 'Aan favorieten toegevoegd') })
       .catch(e => { setAll(was); toast(e.message, 'error') }).finally(render)
   }
   if (kind === 'mqedit') {
