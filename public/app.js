@@ -2069,7 +2069,7 @@ function paintCss(code) {
   try { b = Uint8Array.from(atob(code), c => c.charCodeAt(0)) } catch { return '#ccc' }
   const cols = []
   for (let i = 5; i + 5 < b.length + 1 && i + 6 <= b.length; i += 6) {
-    const h = (b[i] << 8 | b[i + 1]) % 360, sat = Math.min(1, (b[i + 2] << 8 | b[i + 3]) / 1000), v = Math.min(1, (b[i + 4] << 8 | b[i + 5]) / 1000)
+    const h = (b[i] << 8 | b[i + 1]) % 360, sat = Math.min(1, (b[i + 2] << 8 | b[i + 3]) / 1000), v = 1 // helderheid niet tonen: dezelfde kleur gedimd blijft dezelfde kleur
     const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * sat * Math.max(0, Math.min(k, 4 - k, 1)))) }
     cols.push(`rgb(${f(5)},${f(3)},${f(1)})`)
   }
