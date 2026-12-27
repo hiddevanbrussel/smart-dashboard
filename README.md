@@ -8,6 +8,28 @@ Browser ──HTTPS/HTTP──▶ Sage Home (Docker op Unraid) ──WebSocket�
                               │  timers, historie
 ```
 
+## Schermafbeeldingen
+
+<p align="center">
+  <img src="docs/screenshots/mobiel-thuis.webp" width="19%" alt="Thuis op de telefoon">
+  <img src="docs/screenshots/mobiel-apparaten.webp" width="19%" alt="Apparaten">
+  <img src="docs/screenshots/mobiel-muziek.webp" width="19%" alt="Muziek">
+  <img src="docs/screenshots/mobiel-stofzuiger.webp" width="19%" alt="Stofzuigerkaart">
+  <img src="docs/screenshots/mobiel-magnetron.webp" width="19%" alt="Magnetron">
+</p>
+
+<p align="center"><sub>Telefoon: Thuis · Apparaten · Muziek · Stofzuigerkaart · Magnetron</sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/tablet-thuis.webp" width="32%" alt="Thuis op de tablet">
+  <img src="docs/screenshots/tablet-apparaten.webp" width="32%" alt="Apparaten op de tablet">
+  <img src="docs/screenshots/tablet-rust.webp" width="32%" alt="Rustmodus op de tablet">
+</p>
+
+<p align="center"><sub>Tablet: Thuis · Apparaten · Rustmodus</sub></p>
+
+<sub>Gemaakt met de ingebouwde simulator (`node dev/sim.cjs`), dus met voorbeeldgegevens.</sub>
+
 ## Wat het doet
 
 - **Thuis**: dag/nacht-illustratie volgens `sun.sun`, buitentemperatuur, binnentemperatuur, verbruik en opwek uit Home Assistant-entiteiten die je zelf kiest.
@@ -45,14 +67,14 @@ Browser ──HTTPS/HTTP──▶ Sage Home (Docker op Unraid) ──WebSocket�
 |---|---|---|
 | `HA_URL` | ja* | Basisadres van Home Assistant, bijv. `http://192.168.1.10:8123` |
 | `HA_TOKEN` | ja* | Langlevend toegangstoken (Home Assistant → Profiel → Beveiliging) |
-| `VALETUDO_URL` | ja* | Basisadres van de robot, zonder pad, bijv. `http://192.168.1.50` |
+| `VALETUDO_URL` | nee | Basisadres van de robotstofzuiger (Valetudo), zonder pad, bijv. `http://192.168.1.50`. Leeg = geen stofzuiger in de app: geen menuknop, favoriet of stofzuigerpagina's. |
 | `VALETUDO_USER` / `VALETUDO_PASSWORD` | nee | Alleen als aanmelden in Valetudo aan staat |
 | `MA_URL` / `MA_TOKEN` | nee | Music Assistant rechtstreeks, bijv. `http://192.168.1.10:8095` en een langlevend token (MA → Instellingen → Profiel → Beveiliging). Geeft merk en soort per speaker, groeperen volgens MA, favorieten (ster) en wachtrij bewerken. Zonder deze twee loopt muziek via Home Assistant. |
 | `APP_ORIGIN` | aanbevolen | Exact adres waarop je de app opent, bijv. `http://192.168.1.20:8098`. De server weigert dan andere hostnamen. |
 | `APP_PASSWORD` | nee | Wachtwoord voor de app. Een apparaat blijft daarna een jaar aangemeld. |
 | `TZ` | nee | Tijdzone voor de timers, standaard `Europe/Amsterdam` |
 
-\* Zonder Home Assistant of zonder Valetudo werkt het andere deel gewoon. De app toont dan "Niet ingesteld".
+\* Zonder Home Assistant toont de app "Niet ingesteld". Valetudo is optioneel.
 
 Tip: maak in Home Assistant een aparte gebruiker voor Sage Home en gebruik het token van die gebruiker.
 

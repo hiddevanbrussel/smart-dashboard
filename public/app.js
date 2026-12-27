@@ -555,6 +555,9 @@ function weatherSheet() {
 
 // ---------- Favorieten op Thuis ----------
 const FAVS = { music: 'Muziek', lights: 'Verlichting', robot: 'Robot', agenda: 'Agenda (Vandaag)' }
+// Zonder Valetudo (geen VALETUDO_URL) bestaat de stofzuiger nergens in de app: geen favoriet, menu of pagina's.
+const hasRobot = () => !!S?.robot?.configured
+const favAvail = k => !!FAVS[k] && (k !== 'robot' || hasRobot())
 // Verlichting = de zichtbare lampen als groep (dezelfde keuze als onder Verlichting).
 function lightGroup() {
   const group = S.ha.lights.filter(l => !l.hidden && l.state !== 'unavailable')
@@ -595,7 +598,7 @@ function favCard(id) {
  ${button('fav:robot:' + (busy ? 'pause' : 'start'), name + ', ' + (ok ? verb : shown), `<span>${svg(busy ? pause : play, !busy)}</span>`, 'fquick' + (busy ? ' on' : ''), ok && !ui.busy ? '' : 'disabled')}</article>`
 }
 function favorites() {
-  const list = (S.settings.favorites || []).filter(k => FAVS[k])
+  const list = (S.settings.favorites || []).filter(favAvail)
   return `<div class="favHead"><h3>Favorieten</h3>${button('modal:favs', 'Favorieten aanpassen', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>', 'favAdd')}</div>` +
     (list.length ? `<div class="favs">${list.map(k => k === 'agenda' ? agRow() : k === 'music' ? musicCard() : favCard(k)).join('')}</div>` : `<p class="notice">Nog geen favorieten. Voeg ze toe met de plusknop.</p>`)
 }
@@ -760,7 +763,7 @@ function homeParts() {
 function tabletHome() {
   const h = homeParts(), rest = tabIdle.asleep
   const binHit = h.groups.length ? button('modal:waste', 'Ophaaldag bekijken, ' + h.groups.map(d => d.when + ' ' + wasteNames(d.types)).join('; '), '', 'binHit tBin') : ''
-  const list = (S.settings.favorites || []).filter(k => FAVS[k])
+  const list = (S.settings.favorites || []).filter(favAvail)
   const tall = k => k === 'robot' || k === 'lights'
   const favs = `<div class="favHead">${'<h3>Favorieten</h3>'}${button('modal:favs', 'Favorieten aanpassen', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>', 'favAdd')}</div>` +
     (list.length ? `<div class="favs tFavs">${list.map(k => `<div class="tCell${tall(k) ? ' tall' : ''}">${k === 'agenda' ? agRow() : k === 'music' ? musicCard() : favCard(k)}</div>`).join('')}</div>` : '<p class="notice">Nog geen favorieten. Voeg ze toe met de plusknop.</p>')
@@ -2468,7 +2471,7 @@ function morePage() {
     line('go:sensors', 'thermo', 'Startscherm', sensors + ' van 4 waarden ingesteld') +
     line('go:lampset', 'bulb', 'Kamers en apparaten', 'Kies wat je onder Apparaten ziet') +
     '<h4>Gezin</h4>' + line('go:agenda', 'calendar', 'Agenda', agConfigs().length ? safe(agTodayText()) : 'Nog geen agenda\'s gekoppeld') + line('go:agendaset', 'settings', 'Agenda\'s koppelen', agConfigs().length + ' gekoppeld') +
-    '<h4>Stofzuiger</h4>' + line('go:timers', 'clock', 'Timers', S.timers.filter(t => t.enabled).length + ' actief') + line('go:events', 'bell', 'Meldingen', unread ? unread + ' nieuw' : 'Alles gelezen') + line('go:stats', 'chart', 'Statistieken') + line('go:care', 'wrench', 'Onderhoud en software')
+    (hasRobot() ? '<h4>Stofzuiger</h4>' + line('go:timers', 'clock', 'Timers', S.timers.filter(t => t.enabled).length + ' actief') + line('go:events', 'bell', 'Meldingen', unread ? unread + ' nieuw' : 'Alles gelezen') + line('go:stats', 'chart', 'Statistieken') + line('go:care', 'wrench', 'Onderhoud en software') : '')
   if (S.login) html += button('logout', 'Afmelden', 'Afmelden', 'remove')
   return frame('pageTop lightsPage morePage', '', html, 'more')
 }
@@ -2522,9 +2525,9 @@ function connectionsPage() {
   const block = (name, c, rows) => `<div class="box"><div class="row"><b class="left">${name}</b><b class="${c.connected ? 'ok' : 'warn'}">${!c.configured ? 'Niet ingesteld' : c.connected ? 'Verbonden' : 'Niet verbonden'}</b></div>${!c.connected && c.configured ? '<div class="row"><small>' + safe(c.error) + '</small></div>' : ''}${rows.map(([k, v]) => '<div class="row">' + k + ' <b>' + safe(v) + '</b></div>').join('')}</div>`
   let html = title('Verbindingen', 'Adressen en sleutels staan veilig op de server. Wijzig ze in de containerinstellingen.')
   html += block('Home Assistant', S.ha, S.ha.connected ? [['Locatie', S.ha.location || '—'], ['Lampen', S.ha.lights.length], ['Robotstofzuigers', S.ha.vacuums.length]] : [])
-  html += block('Valetudo', S.robot, S.robot.connected ? [['Robot', S.robot.model || '—'], ['Valetudo', S.robot.version || '—'], ['Segmenten op kaart', S.robot.segments.length]] : [])
+  html += block(hasRobot() ? 'Valetudo' : 'Valetudo (optioneel)', S.robot, S.robot.connected ? [['Robot', S.robot.model || '—'], ['Valetudo', S.robot.version || '—'], ['Segmenten op kaart', S.robot.segments.length]] : [])
   html += '<small>Home Assistant wordt alleen gebruikt om te lezen en lampen te bedienen. De robot wordt alleen via Valetudo bediend.</small>'
-  html += button('refresh', 'Robot opnieuw uitlezen', ui.busy === 'refresh' ? 'Vernieuwen…' : 'Robot opnieuw uitlezen', 'primary', S.robot.configured ? '' : 'disabled')
+  if (hasRobot()) html += button('refresh', 'Robot opnieuw uitlezen', ui.busy === 'refresh' ? 'Vernieuwen…' : 'Robot opnieuw uitlezen', 'primary')
   return frame('', topbar('Verbindingen'), html, 'more')
 }
 
@@ -2534,7 +2537,7 @@ function roomsPage() {
   let html = title('Kamers en kaart', 'De kamers komen uit de kaart van Valetudo. Geef ze hier een eigen naam; in Valetudo verandert niets.')
   html += `<div class="drawing small">${mapSvg([], { live: false, rot: f.rotation })}</div>`
   html += '<h4>Kaart draaien</h4><div class="picks">' + [0, 90, 180, 270].map(d => `<button data-action="rotate:${d}" aria-pressed="${(f.rotation ?? 0) === d}">${d}°</button>`).join('') + '</div>'
-  if (!S.robot.connected) html += '<p class="warn">Robot niet verbonden.</p>'
+  if (hasRobot() && !S.robot.connected) html += '<p class="warn">Robot niet verbonden.</p>'
   else if (!segs.length) html += '<p class="warn">Geen kamers gevonden. Verdeel de kaart eerst in kamers in Valetudo.</p>'
   else html += '<h4>Namen</h4><div class="box">' + segs.map(x => `<label class="selectRow">${safe(x.raw && !/^Segment \d+$/.test(x.raw) ? x.raw : 'Kamer ' + x.id)}<input type="text" maxlength="40" data-field="segname:${safe(x.id)}" value="${safe(f.names[x.id] ?? '')}" placeholder="${safe(x.raw && !/^Segment \d+$/.test(x.raw) ? x.raw : 'Kamer ' + x.id)}" autocomplete="off"></label>`).join('') + '</div>'
   html += button('saveRooms', 'Opslaan', ui.busy === 'saveRooms' ? 'Opslaan…' : 'Opslaan', 'primary', ui.busy ? 'disabled' : '')
@@ -2627,8 +2630,8 @@ function overlay() {
     } else if (m.type === 'favs') {
       const cur = S.settings.favorites || []
       // Aan: in de volgorde op Thuis, met sleepgreep (en pijltjes voor toetsenbord/schermlezer). Uit: daaronder.
-      const keys = [...cur.filter(k => FAVS[k]), ...Object.keys(FAVS).filter(k => !cur.includes(k))]
-      const on = cur.filter(k => FAVS[k]), off = Object.keys(FAVS).filter(k => !cur.includes(k))
+      const keys = [...cur.filter(favAvail), ...Object.keys(FAVS).filter(k => favAvail(k) && !cur.includes(k))]
+      const on = cur.filter(favAvail), off = Object.keys(FAVS).filter(k => favAvail(k) && !cur.includes(k))
       const nm = k => k === 'robot' ? (S.robot.model || 'Robot') : FAVS[k]
       const sw = (k, v) => button('favset:' + k, nm(k) + ' op Thuis', `<div>${safe(nm(k))}</div><i class="sw" aria-hidden="true"></i>`, 'choice favSw', (ui.busy ? 'disabled ' : '') + 'role="switch" aria-checked="' + v + '"')
       body = `<header><h3>Favorieten</h3>${button('close', 'Sluiten', icon('close'))}</header><p class="muted favHint">Sleep om de volgorde op Thuis te bepalen.</p>`
@@ -2648,6 +2651,7 @@ function overlay() {
   return html
 }
 
+const ROBOT_PAGES = new Set(['robot', 'map', 'timers', 'timer', 'stats', 'care', 'events', 'rooms'])
 const pages = { home, energy: energyPage, lights: lightsPage, light: lightPage, room: roomPage, agenda: agendaPage, agschool: agSchoolPage, agendaset: agendaSetPage, navedit: navEditPage, music: musicPage, musicset: musicSetPage, robot: robotPage, map: mapPage, timers: timersPage, timer: editorPage, stats: statsPage, care: carePage, events: eventsPage, more: morePage, connections: connectionsPage, rooms: roomsPage, sensors: sensorsPage, lampset: lampSetPage }
 
 // Zwevende kopregel: achtergrond tonen zodra het paneel eronder schuift.
@@ -2689,6 +2693,7 @@ function render() {
   queueMicrotask(statusColor)
   if (ui.login) { main.innerHTML = loginPage(); return }
   if (!S) { main.innerHTML = `<div class="phone"><div><div class="scroll center"><div class="scene">${art('day', 'sky')}</div>${title('Sage Home', ui.offline ? 'Geen verbinding met de server. Opnieuw proberen…' : 'Laden…')}</div></div></div>`; return }
+  if (!hasRobot() && ROBOT_PAGES.has(ui.page)) { ui.page = 'home'; ui.modal = null }
   const scroll = main.querySelector('.scroll')?.scrollTop || 0
   const focus = document.activeElement?.dataset?.action
   const samePage = render.last === ui.page
