@@ -1,0 +1,8 @@
+*.md
+.env
+data
+data-sim
+dev
+node_modules
+prototype
+test

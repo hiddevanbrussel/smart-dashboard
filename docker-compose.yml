@@ -1,0 +1,11 @@
+services:
+  sage-home:
+    build: .
+    image: sage-home
+    container_name: sage-home
+    restart: unless-stopped
+    ports:
+      - "8098:8098"
+    env_file: .env
+    volumes:
+      - ./data:/data

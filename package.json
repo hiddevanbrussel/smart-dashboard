@@ -1,0 +1,19 @@
+{
+  "name": "sage-home",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sage Home: thuisapp voor Home Assistant-lampen en een Valetudo-robotstofzuiger",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.cjs",
+    "dev": "node dev/sim.cjs",
+    "test": "node test/run.cjs",
+    "icons": "node dev/make-icons.cjs",
+    "test:tablet": "node test/tablet.cjs"
+  },
+  "devDependencies": {
+    "lucide-static": "^1.94.0"
+  }
+}
