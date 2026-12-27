@@ -1029,6 +1029,7 @@ body:not(.dark) .controls .flipIcon{background:color-mix(in srgb,var(--brandDeep
 .lightTile[data-on=true] .tileToggle svg{background:#ffbf00;color:#fff}
 .dark .lightTile .tileToggle svg{background:#281d34;color:#ffd027}
 .dark .lightTile[data-on=true] .tileToggle svg{background:#ffbf00;color:#fff}
+.lightTile[data-on=true][data-tint] .tileToggle svg,.dark .lightTile[data-on=true][data-tint] .tileToggle svg{background:var(--lampC);color:var(--lampInk)}
 .dark .lightTile .tileOpen small{color:#c5bbd1}
 .dark .lightTile[data-on=true] .tileOpen small{color:#655f70}
 .lightTile button:disabled{cursor:not-allowed}
@@ -2107,3 +2108,9 @@ body:not(.dark) .mBig{background:#f2eef7}
 @media (prefers-reduced-motion:reduce){.phone.tab .mEnter .controls,.phone.tab .mEnter .mp,.phone.tab .mEnter .wxSheet,.phone.tab .mEnter .shade>aside{animation:none}}
 @media (prefers-reduced-transparency:reduce){.tVeil{-webkit-backdrop-filter:none;backdrop-filter:none}}
 .phone.tab .lgroup .areaLink{min-height:44px;display:inline-flex;align-items:center}
+
+/* Schuivende keuze in filters, tabs en segmenten (zie glideRun) */
+.gliding{position:relative}
+.filterbar.gliding{position:sticky}
+.glide{position:absolute;z-index:2;pointer-events:none}
+.gliding .glideTo{position:relative;z-index:3;background:transparent!important;box-shadow:none!important}

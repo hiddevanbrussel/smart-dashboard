@@ -2010,7 +2010,7 @@ function lightsPage() {
       const gone = lampGone(l), on = l.state === 'on' && !gone, text = edit ? 'Kies icoon' : lampTileState(l)
       // Icoon = aan/uit (bij Wijzig: icoon kiezen); de rest van de tegel opent de bediening.
       const dis = gone && !edit ? ' disabled' : ''
-      return `<div class="lightTile" data-on="${on}" data-gone="${gone}" data-lamp="${safe(l.id)}">` +
+      return `<div class="lightTile" data-on="${on}" data-gone="${gone}" data-lamp="${safe(l.id)}"${lampTint(l)}>` +
         button(edit ? 'lampicon:' + l.id : 'lamptoggle:' + l.id, edit ? 'Icoon kiezen voor ' + l.name : l.name + (on ? ' uitzetten' : ' aanzetten'), lampIcon(l), 'tileToggle', (edit ? 'aria-haspopup="dialog"' : 'aria-pressed="' + on + '"') + dis) +
         button(edit ? 'lampicon:' + l.id : 'lamp:' + l.id, (edit ? 'Naam en icoon wijzigen, ' : '') + a.name + ', ' + l.name + ', ' + text, `<span><b>${safe(l.name)}</b><small>${safe(text)}</small></span>`, 'tileOpen', 'aria-haspopup="dialog"' + dis) + '</div>'
     }).join('') + '</div>'
@@ -2099,6 +2099,15 @@ function mixHex(rgb, t) {
   return '#' + rgb.map((v, i) => Math.round(v * t + paper[i] * (1 - t)).toString(16).padStart(2, '0')).join('')
 }
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+// Kleurlampen die aan staan: het rondje om het icoon krijgt de kleur van de lamp. Witte stand of geen kleur: geel zoals altijd.
+// Lichte kleuren krijgen een donker icoon zodat het leesbaar blijft.
+function lampTint(l) {
+  if (l.state !== 'on' || !l.color || !Array.isArray(l.rgb) || l.rgb.length < 3) return ''
+  const [r, g, b] = l.rgb.map(v => Math.max(0, Math.min(255, Math.round(Number(v) || 0))))
+  if (l.mode === 'color_temp' || l.mode === 'white' || (!l.mode && l.kelvin)) return '' // in de witte stand
+  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+  return ` data-tint style="--lampC:rgb(${r},${g},${b});--lampInk:${lum > 0.62 ? '#3b2a12' : '#fff'}"`
+}
 const lampGlow = l => l.state !== 'on' ? null : l.rgb ? l.rgb : l.kelvin ? hexRgb(kelvinColor(l.kelvin)) : [255, 211, 77]
 
 // ---------- Isometrische kamers (assets/scenes/<kamer>) ----------
@@ -2699,6 +2708,46 @@ main.addEventListener('scroll', e => {
   if (e.target.classList?.contains('pagescroll')) checkCovered()
 }, { capture: true, passive: true })
 
+// Filters en tabs: de gekozen pil schuift naar de nieuwe keuze in plaats van te verspringen.
+// Na het vervangen van de pagina tekent een losse pil (.glide) de oude plek en beweegt naar de nieuwe.
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const GLIDE = [['.filterbar', '.tag[aria-pressed=true]'], ['.mTabs', '[aria-selected=true]'], ['.segc', '[aria-checked=true]']]
+function glideSnap() {
+  const out = new Map()
+  for (const [g, sel] of GLIDE) main.querySelectorAll(g).forEach((el, i) => {
+    const on = el.querySelector(sel); if (!on) return
+    // Loopt er nog een pil (de pagina werd opnieuw getekend tijdens het schuiven), dan gaat die verder vanaf waar hij is.
+    const live = el.querySelector(':scope > .glide'), anim = live?.getAnimations()[0]
+    const left = anim ? Math.max(0, 300 - (anim.currentTime || 0)) : 0
+    out.set(g + i, { r: (left > 40 ? live : on).getBoundingClientRect(), a: on.dataset.action || on.textContent, left: left > 40 ? left : 0 })
+  })
+  return out
+}
+function glideRun(prev, railShift) {
+  if (!prev.size || reduceMotion()) return
+  for (const [g, sel] of GLIDE) main.querySelectorAll(g).forEach((el, i) => {
+    const old = prev.get(g + i), on = el.querySelector(sel)
+    if (!old || !on || (!old.left && old.a === (on.dataset.action || on.textContent))) return
+    const r = on.getBoundingClientRect(), shift = on.closest('.scrolltags') ? railShift : 0
+    if (!r.width || Math.abs(r.top - old.r.top) > r.height / 2) return
+    const gr = el.getBoundingClientRect(), cs = getComputedStyle(on)
+    const X = v => v - gr.left + el.scrollLeft, Y = v => v - gr.top + el.scrollTop
+    const d = document.createElement('span')
+    d.className = 'glide'; d.setAttribute('aria-hidden', 'true')
+    d.style.cssText = `background:${cs.backgroundColor};border-radius:${cs.borderRadius};box-shadow:${cs.boxShadow}`
+    el.classList.add('gliding'); on.classList.add('glideTo'); el.append(d)
+    const from = { left: X(old.r.left) + 'px', top: Y(old.r.top) + 'px', width: old.r.width + 'px', height: old.r.height + 'px' }
+    const to = { left: X(r.left - shift) + 'px', top: Y(r.top) + 'px', width: r.width + 'px', height: r.height + 'px' }
+    Object.assign(d.style, to)
+    const T = { duration: old.left || 300, easing: old.left ? 'cubic-bezier(.2,.6,.3,1)' : 'cubic-bezier(.3,.8,.25,1)' }
+    const anim = d.animate([from, to], T)
+    // De tekst kleurt mee: eerst de kleur van een niet-gekozen knop, aan het eind de gekozen kleur.
+    const sib = [...el.querySelectorAll('button')].find(b => b !== on && !b.matches(sel))
+    if (sib) on.animate([{ color: getComputedStyle(sib).color }, { color: cs.color }], T)
+    const done = () => { d.remove(); el.classList.remove('gliding'); on.classList.remove('glideTo') }
+    anim.onfinish = done; anim.oncancel = done
+  })
+}
 function render() {
   ui.dirty = false
   applyTheme()
@@ -2719,6 +2768,7 @@ function render() {
   const lq = document.activeElement?.dataset?.field === 'lightq' ? document.activeElement.selectionStart : null
   const climFocus = document.activeElement?.classList?.contains('cbar') ? document.activeElement.dataset.which : null
   const oldFx = main.querySelector('.fx'), sheetTop = main.querySelector('.wxSheet')?.scrollTop || 0
+  const glide = samePage ? glideSnap() : null
   main.innerHTML = html
   trDom(main)
   // Het weereffect laten doorlopen in plaats van opnieuw te starten.
@@ -2743,7 +2793,18 @@ function render() {
   // Direct na het vervangen (zelfde taak, vóór het tekenen): geen flits van een grote titel bij een update of kamerwissel.
   refreshTitle()
   const rail = main.querySelector('.scrolltags')
-  if (rail) { rail.scrollLeft = ui.tagX || 0; rail.onscroll = () => { ui.tagX = rail.scrollLeft } }
+  let railShift = 0
+  if (rail) {
+    // Na een filterwissel schuift de balk vloeiend naar de gekozen kamer in plaats van te springen.
+    if (ui.tagFrom != null && ui.tagFrom !== (ui.tagX || 0) && !reduceMotion()) {
+      rail.scrollLeft = ui.tagFrom; railShift = rail.scrollLeft
+      rail.scrollTo({ left: ui.tagX || 0, behavior: 'smooth' })
+      railShift = Math.max(0, Math.min(ui.tagX || 0, rail.scrollWidth - rail.clientWidth)) - railShift
+    } else rail.scrollLeft = ui.tagX || 0
+    ui.tagFrom = null
+    rail.onscroll = () => { if (ui.tagFrom == null) ui.tagX = rail.scrollLeft }
+  }
+  if (glide) glideRun(glide, railShift)
   const tab = main.querySelector('nav .chosen')?.dataset.action?.slice(4)
   if (tab) moveNav(tab)
   syncSwitch()
@@ -2896,7 +2957,7 @@ function handle(a) {
     // Gekozen kamer schuift naar links in de balk; Alles zet de balk terug. Wisselen stuurt geen opdrachten.
     const rail = main.querySelector('.scrolltags')
     const tagEl = main.querySelector(`.tag[data-action="${CSS.escape(a)}"]`)
-    if (rail) ui.tagX = arg === 'all' || !tagEl ? 0 : rail.scrollLeft + (tagEl.getBoundingClientRect().left - rail.getBoundingClientRect().left)
+    if (rail) { ui.tagFrom = rail.scrollLeft; ui.tagX = arg === 'all' || !tagEl ? 0 : rail.scrollLeft + (tagEl.getBoundingClientRect().left - rail.getBoundingClientRect().left) }
     ui.lightFilter = arg; render(); main.querySelector('.scroll')?.scrollTo(0, 0)
     main.querySelector(`.tag[data-action="lfilter:${CSS.escape(arg)}"]`)?.focus({ preventScroll: true })
     return
