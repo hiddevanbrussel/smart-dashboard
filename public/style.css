@@ -2180,3 +2180,32 @@ body:not(.dark) .mBig{background:#f2eef7}
 .mTopCard.big b{font-size:7cqw;-webkit-line-clamp:2}
 .mTopCard.big .mtSub{font-size:3.4cqw}
 .mTopCard[disabled] .mtImg{filter:grayscale(.4)}
+
+/* Wedstrijd (TeamTracker) op de mobiele Thuis: kaart in Favorieten, details in een venster en het doelpunt-vuurwerk boven het huis */
+.front .land .clubBox{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:440/404;z-index:0;pointer-events:none}
+.teamLayer{position:absolute;top:0;left:0;pointer-events:none;width:100%;height:100%}
+.fcard.match .fopen{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:1.6cqw;text-align:center}
+.fcard.match .tLeague,.fcard.match .tState{display:block;font-size:3cqw;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard.match .tState{font-weight:700;color:var(--ink)}
+.fcard.match.live .tState{color:#d8344a}
+.tRow{display:flex;align-items:center;justify-content:space-between;gap:1.6cqw}
+.tSide{display:flex;flex-direction:column;align-items:center;gap:1cqw;min-width:0;flex:1}
+.tSide b{font-size:3.4cqw;font-weight:700;color:var(--muted)}
+.tSide.ours b{color:var(--ink);font-weight:800}
+.tDot{display:inline-block;width:6.4cqw;height:6.4cqw;min-width:22px;min-height:22px;border-radius:50%;background:linear-gradient(135deg,var(--c) 0 50%,var(--c2) 50% 100%);box-shadow:inset 0 0 0 1px #0000001f;vertical-align:middle}
+.tScore{display:flex;align-items:center;gap:1.4cqw;font-size:7.2cqw;font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.tScore i{font-style:normal;color:var(--muted);font-weight:600}
+.tVs{font-size:5cqw;color:var(--muted)}
+.tLive{display:inline-flex;align-items:center;gap:1cqw;margin-right:1.4cqw;padding:.2cqw 1.6cqw;border-radius:99px;background:#d8344a;color:#fff;font-size:2.6cqw;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+.tLive::before{content:'';width:1.4cqw;height:1.4cqw;border-radius:50%;background:#fff;animation:tPulse 1.4s ease-in-out infinite}
+@keyframes tPulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.tLive::before{animation:none}}
+.tBoard{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:3cqw;margin:2cqw 0 5cqw;text-align:center}
+.tBig{display:flex;flex-direction:column;align-items:center;gap:1.4cqw;min-width:0}
+.tBig .tDot{width:11cqw;height:11cqw}
+.tBig b{font-size:3.8cqw;line-height:1.2;color:var(--ink)}
+.tBig small{font-size:3cqw;color:var(--muted)}
+.tBig.ours b{font-weight:800}
+.tMid{display:flex;flex-direction:column;align-items:center;gap:1.4cqw}
+.tMid .tScore{font-size:11cqw}
+.tMid small{font-size:3.3cqw;font-weight:700;color:var(--ink)}

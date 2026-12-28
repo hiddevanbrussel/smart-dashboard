@@ -154,6 +154,7 @@ function toast(text, kind = 'ok') {
 
 let source = null
 async function boot() {
+  ui.teamCatchup = true
   try {
     const res = await fetch('/api/state', { cache: 'no-store' })
     if (res.status === 401) { ui.login = true; render(); return }
@@ -164,7 +165,7 @@ async function boot() {
   source = new EventSource('/api/stream')
   let lost = null
   source.onmessage = e => { clearTimeout(lost); if (ui.offline) { ui.offline = false } ; receive(JSON.parse(e.data)) }
-  source.onerror = () => { clearTimeout(lost); lost = setTimeout(() => { ui.offline = true; render() }, 4000) }
+  source.onerror = () => { ui.teamCatchup = true; clearTimeout(lost); lost = setTimeout(() => { ui.offline = true; render() }, 4000) }
 }
 
 function receive(data) {
@@ -173,6 +174,7 @@ function receive(data) {
   skew = Date.now() - data.now
   ui.login = false
   syncMap()
+  teamTick()
   requestRender()
 }
 
@@ -554,10 +556,10 @@ function weatherSheet() {
 }
 
 // ---------- Favorieten op Thuis ----------
-const FAVS = { music: 'Muziek', lights: 'Verlichting', robot: 'Robot', agenda: 'Agenda (Vandaag)' }
+const FAVS = { music: 'Muziek', lights: 'Verlichting', robot: 'Robot', agenda: 'Agenda (Vandaag)', match: 'Wedstrijd' }
 // Zonder Valetudo (geen VALETUDO_URL) bestaat de stofzuiger nergens in de app: geen favoriet, menu of pagina's.
 const hasRobot = () => !!S?.robot?.configured
-const favAvail = k => !!FAVS[k] && (k !== 'robot' || hasRobot())
+const favAvail = k => !!FAVS[k] && (k !== 'robot' || hasRobot()) && (k !== 'match' || (!!S?.ha?.teams?.length && !isTablet()))
 // Verlichting = de zichtbare lampen als groep (dezelfde keuze als onder Verlichting).
 function lightGroup() {
   const group = S.ha.lights.filter(l => !l.hidden && l.state !== 'unavailable')
@@ -600,7 +602,7 @@ function favCard(id) {
 function favorites() {
   const list = (S.settings.favorites || []).filter(favAvail)
   return `<div class="favHead"><h3>Favorieten</h3>${button('modal:favs', 'Favorieten aanpassen', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>', 'favAdd')}</div>` +
-    (list.length ? `<div class="favs">${list.map(k => k === 'agenda' ? agRow() : k === 'music' ? musicCard() : favCard(k)).join('')}</div>` : `<p class="notice">Nog geen favorieten. Voeg ze toe met de plusknop.</p>`)
+    (list.length ? `<div class="favs">${list.map(k => k === 'agenda' ? agRow() : k === 'music' ? musicCard() : k === 'match' ? matchCard() : favCard(k)).join('')}</div>` : `<p class="notice">Nog geen favorieten. Voeg ze toe met de plusknop.</p>`)
 }
 
 // Weer uit Home Assistant → modus en intensiteit van de animatie. Geen of onbekende data: basisillustratie.
@@ -704,6 +706,90 @@ function syncMusicNotes() {
   mn.notes.setPlaying(musicNotesOn())
 }
 
+
+// ---------- Wedstrijd (TeamTracker, alleen mobiele Thuis) ----------
+// Eén kaart in Favorieten met de meest relevante wedstrijd van de gevolgde clubs: live eerst, dan de eerstvolgende aftrap
+// binnen drie uur, dan de laatste uitslag (tot 14 uur na de aftrap), dan een aftrap binnen 24 uur. Zonder zo'n wedstrijd geen kaart.
+// Een nieuw doelpunt van de gevolgde club geeft 3,8 s vuurwerk in de clubkleuren boven het huis (club.js); verder geen effecten.
+const TEAM_PRE = 24 * 3600e3, TEAM_FINAL = 14 * 3600e3
+const teamsFollowed = () => (S?.ha?.teams || []).filter(t => !(S.settings.teamsHidden || []).includes(t.id))
+function teamMatch() {
+  const T = now(), list = teamsFollowed()
+  const live = list.filter(t => t.phase === 'live')
+  if (live.length) return live[0]
+  const pre = list.filter(t => t.phase === 'pre' && t.date && t.date - T < TEAM_PRE && t.date - T > -3 * 3600e3).sort((a, b) => a.date - b.date)
+  if (pre[0] && pre[0].date - T < 3 * 3600e3) return pre[0] // aftrap binnen drie uur gaat voor een uitslag
+  const fin = list.filter(t => t.phase === 'final' && t.date && T - t.date < TEAM_FINAL).sort((a, b) => b.date - a.date)
+  return fin[0] || pre[0] || null
+}
+function teamStatus(m) {
+  if (m.phase === 'live') return /^(HT|Halftime|Rust)$/i.test(m.clock || '') ? 'Rust' : (m.clock || 'Live')
+  if (m.phase === 'final') return 'Einde'
+  if (!m.date) return 'Aftrap onbekend'
+  const d = new Date(m.date), day = new Intl.DateTimeFormat(LOC, { timeZone: agZone(), year: 'numeric', month: 'numeric', day: 'numeric' })
+  const key = x => day.format(x), t = new Intl.DateTimeFormat(LOC, { timeZone: agZone(), hour: '2-digit', minute: '2-digit' }).format(d)
+  const today = new Date(now()), tomorrow = new Date(now() + 864e5)
+  return 'Aftrap ' + (key(d) === key(today) ? t : key(d) === key(tomorrow) ? 'morgen ' + t : new Intl.DateTimeFormat(LOC, { timeZone: agZone(), weekday: 'short' }).format(d) + ' ' + t)
+}
+// Thuisploeg links, zoals op het scorebord; de gevolgde club krijgt een markering.
+function teamSides(m) {
+  const us = { ...m.team, score: m.us, ours: true }, them = { ...m.opp, score: m.them, ours: false }
+  return m.away ? [them, us] : [us, them]
+}
+const teamDot = t => `<i class="tDot" style="--c:${t.colors[0] || '#8c8c8c'};--c2:${t.colors[1] || t.colors[0] || '#bdbdbd'}" aria-hidden="true"></i>`
+function teamSay(m) {
+  const [l, r] = teamSides(m), st = teamStatus(m)
+  return m.phase === 'pre' ? `${l.name} tegen ${r.name}, ${st}` : `${l.name} ${l.score ?? 0}, ${r.name} ${r.score ?? 0}, ${st}`
+}
+function matchCard() {
+  const m = teamMatch()
+  if (!m) return ''
+  const [l, r] = teamSides(m), st = teamStatus(m)
+  const side = t => `<span class="tSide${t.ours ? ' ours' : ''}">${teamDot(t)}<b>${safe(t.abbr)}</b></span>`
+  const mid = m.phase === 'pre' ? `<span class="tVs">–</span>` : `<span class="tScore">${l.score ?? 0}<i>–</i>${r.score ?? 0}</span>`
+  return `<article class="fcard match ${m.phase}" data-fav="match">${button('modal:match', 'Wedstrijd: ' + teamSay(m) + '. Details openen',
+    `<small class="tLeague">${m.phase === 'live' ? '<span class="tLive">Live</span>' : ''}${safe(m.league || 'Wedstrijd')}</small><span class="tRow">${side(l)}${mid}${side(r)}</span><small class="tState">${safe(st)}</small>`, 'fopen')}</article>`
+}
+function matchSheet() {
+  const m = teamMatch() || (S.ha.teams || []).find(t => t.id === ui.modal.id)
+  if (!m) return `<header><h3>Wedstrijd</h3>${button('close', 'Sluiten', icon('close'))}</header><p class="notice">Er is nu geen wedstrijd.</p>`
+  const [l, r] = teamSides(m), st = teamStatus(m)
+  const side = t => `<div class="tBig${t.ours ? ' ours' : ''}">${teamDot(t)}<b>${safe(t.name)}</b><small>${safe(t.abbr)}</small></div>`
+  const when = m.date ? new Intl.DateTimeFormat(LOC, { timeZone: agZone(), weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(m.date)) : null
+  const row = (k, v) => v ? `<div class="row"><b class="left">${k}</b><span>${safe(v)}</span></div>` : ''
+  return `<header><h3>${safe(m.league || 'Wedstrijd')}</h3>${button('close', 'Sluiten', icon('close'))}</header>
+<div class="tBoard ${m.phase}" role="group" aria-label="${safe(teamSay(m))}">${side(l)}<div class="tMid">${m.phase === 'pre' ? '<span class="tVs">–</span>' : `<span class="tScore">${l.score ?? 0}<i>–</i>${r.score ?? 0}</span>`}<small>${m.phase === 'live' ? '<span class="tLive">Live</span> ' : ''}${safe(st)}</small></div>${side(r)}</div>
+<div class="box">${row('Aftrap', when)}${row('Stadion', m.venue)}${row('Thuis of uit', m.away ? 'Uitwedstrijd' : 'Thuiswedstrijd')}</div>` +
+    (m.lastPlay ? `<h4>Verloop</h4><div class="box"><div class="row"><small>${safe(m.lastPlay)}</small></div></div>` : '') +
+    (m.url ? `<a class="choice" href="${safe(m.url)}" target="_blank" rel="noopener noreferrer">${icon('link')}<div>Wedstrijd bij ESPN<small>Volledig scoreverloop en opstellingen</small></div>${icon('arrow')}</a>` : '')
+}
+// Doelpunt-effect: alleen bij een nieuw doelpunt van de gevolgde club, nooit opnieuw voor dezelfde stand.
+const club = { box: null, fx: null, colors: '', played: new Set() }
+function teamTick() {
+  const m = teamMatch()
+  const next = m && m.event ? { id: m.event, team: m.id, phase: m.phase, us: m.us, them: m.them, fresh: !ui.teamCatchup } : null
+  ui.teamCatchup = false
+  const r = typeof teamEvent === 'function' ? teamEvent(ui.teamPrev, next) : 'show'
+  ui.teamPrev = next
+  if (r === 'hide') { club.fx?.clear(); return }
+  if (r !== 'goal') return
+  const key = next.id + ':' + next.us
+  if (club.played.has(key)) return
+  club.played.add(key)
+  if (club.fx && main.querySelector('.clubBox') === club.box && (S.settings.favorites || []).includes('match')) club.fx.play('goal')
+}
+function syncClub() {
+  const slot = main.querySelector('.clubBox')
+  // Clubkleuren voor het vuurwerk; heel donkere kleuren (zwart) zie je niet in de lucht, die worden warm wit.
+  const lum = h => { const n = parseInt(h.slice(1), 16); return (0.2126 * (n >> 16) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255 }
+  const m = teamMatch(), colors = (m?.team.colors.length ? m.team.colors : ['#ff4157', '#fff6f1']).map(c => lum(c) < 0.18 ? '#fff6f1' : c).join(',')
+  if (!slot) { if (club.fx) { club.fx.destroy(); club.fx = null; club.box = null } return }
+  if (typeof mountClub !== 'function') return
+  if (club.fx && club.colors !== colors) { club.fx.destroy(); club.fx = null; club.box = null }
+  if (club.box && slot !== club.box) slot.replaceWith(club.box)
+  else if (!club.box) { club.box = slot; club.colors = colors; club.fx = mountClub(slot, colors.split(',')) }
+}
+
 // ---------- Afval (Afvalwijzer) ----------
 // Vandaag tot middernacht, morgen vanaf het ingestelde uur (standaard 15.00, lokale tijd van de woning).
 function wastePlan() {
@@ -747,7 +833,7 @@ function home() {
     groups.map(g => `<span class="grp"><span class="when">${safe(g.when)}</span>` + g.types.map(x => `<span class="kind" style="--dot:${WASTE[x].lid}">${safe(WASTE[x].name)}</span>`).join('') + '</span>').join(''), 'wasteNote' + (kinds > 1 ? ' multi' : '')) : ''
   const binHit = groups.length ? button('modal:waste', 'Ophaaldag bekijken, ' + groups.map(d => d.when + ' ' + wasteNames(d.types)).join('; '), '', 'binHit') : ''
   return `<div class="phone front hasnav" style="--homeSky:${ui.wxTop || bar}"><div><div class="scroll pagescroll"><div class="land ${darkSky ? 'nightsky' : ''}" style="--sky:${ui.wxTop || bar}" data-wxland>
- <canvas class="wxCanvas" aria-hidden="true"></canvas>${yearLayer()}<div class="noteBox" aria-hidden="true"></div>
+ <canvas class="wxCanvas" aria-hidden="true"></canvas>${yearLayer()}<div class="noteBox" aria-hidden="true"></div>${S.ha.teams?.length ? '<div class="clubBox" aria-hidden="true"></div>' : ''}
  <header class="homeHead">${pill}${note}</header>${binHit}
  <h1>Mijn woning</h1><p><span class="clock">${safe(loc)}${scene.unknown && !yearLabel() ? ' · weer onbekend' : ''}</span>${yearChip()}</p></div>
  <div class="dock">${banner()}${values(vals)}
@@ -2580,6 +2666,7 @@ function morePage() {
   const glyphLine = (k) => button('nav:' + k, NAV_ITEMS[k].label, '<span aria-hidden="true">' + NAV_ITEMS[k].glyph() + '</span><div>' + NAV_ITEMS[k].label + '</div>' + icon('arrow'), 'choice')
   let html = '<div class="lightsHead pageHead"><h1>Meer</h1></div>' + (outside.length ? '<p class="pageSub">Deze onderdelen staan buiten je menubalk.</p>' : '') + (outside.length ? '<div class="navOut">' + outside.map(glyphLine).join('') + '</div>' : '') +
     '<h4>Voorkeuren</h4>' + button('go:navedit', 'Menu aanpassen', icon('sliders') + '<div>Menu aanpassen<small>' + navChoices().map(k => NAV_ITEMS[k].label).join(', ') + '</small></div>' + icon('arrow'), 'choice') +
+    (S.ha.teams?.length ? line('go:teamset', 'star', 'Wedstrijden', teamsFollowed().length + ' van ' + S.ha.teams.length + ' clubs gevolgd') : '') +
     line('go:musicset', 'music', 'Muziek', ui.music.status?.direct?.connected ? 'Music Assistant rechtstreeks verbonden' : ui.music.status?.direct?.configured ? 'Rechtstreekse koppeling werkt niet' : 'Via Home Assistant') +
     themes() + tabletSettings() + '<h4>Woning</h4>' +
     line('go:connections', 'link', 'Verbindingen', 'Home Assistant: ' + safe(st(S.ha)) + ' · Valetudo: ' + safe(st(S.robot))) +
@@ -2606,6 +2693,13 @@ ${ui.nav.error ? `<p class="warn" role="alert">${safe(ui.nav.error)} Je keuze is
 <h4>Onder Meer</h4><div class="box navList">${others.length ? others.map(k => `<div class="navRow">${NAV_ITEMS[k].glyph()}<b>${NAV_ITEMS[k].label}</b>${button('navadd:' + k, NAV_ITEMS[k].label + ' aan het menu toevoegen', icon('plus'), 'navBtn')}</div>`).join('') : '<p class="muted">Alles staat in het menu.</p>'}</div>
 ${button('navcancel', 'Annuleren', 'Annuleren', 'link navCancel')}`
   return frame('', '', html, 'more')
+}
+function teamSetPage() {
+  const all = S.ha.teams || [], hid = new Set(S.settings.teamsHidden || [])
+  let html = title('Wedstrijden', 'Wedstrijden uit TeamTracker in Home Assistant. De kaart verschijnt bij Favorieten op Thuis zolang er een wedstrijd is.')
+  html += all.length ? '<h4>Clubs</h4><div class="box">' + all.map(t => { const on = !hid.has(t.id); return `<div class="row"><b class="left">${teamDot(t.team)} ${safe(t.team.name)}<small>${safe([t.league, t.id].filter(Boolean).join(' · '))}</small></b><button role="switch" class="switch" aria-label="${safe(t.team.name + (t.league ? ' ' + t.league : ''))} volgen" aria-checked="${on}" data-action="teamfollow:${safe(t.id)}" ${ui.busy ? 'disabled' : ''}><i></i></button></div>` }).join('') + '</div>'
+    : '<p class="notice">Geen TeamTracker-sensoren gevonden in Home Assistant.</p>'
+  return frame('', topbar('Wedstrijden'), html, 'more')
 }
 function musicSetPage() {
   const s = musicStatus(), cur = S.settings.musicEntry || s?.entry, d = s?.direct
@@ -2741,6 +2835,8 @@ function overlay() {
       body = agEventSheet()
     } else if (m.type === 'agfilter') {
       body = agFilterSheet()
+    } else if (m.type === 'match') {
+      body = matchSheet()
     } else if (m.type === 'waste') {
       body = wasteSheet()
     } else if (m.type === 'favs') {
@@ -2768,7 +2864,7 @@ function overlay() {
 }
 
 const ROBOT_PAGES = new Set(['robot', 'map', 'timers', 'timer', 'stats', 'care', 'events', 'rooms'])
-const pages = { home, energy: energyPage, lights: lightsPage, light: lightPage, room: roomPage, agenda: agendaPage, agschool: agSchoolPage, agendaset: agendaSetPage, navedit: navEditPage, music: musicPage, musicset: musicSetPage, robot: robotPage, map: mapPage, timers: timersPage, timer: editorPage, stats: statsPage, care: carePage, events: eventsPage, more: morePage, connections: connectionsPage, rooms: roomsPage, sensors: sensorsPage, lampset: lampSetPage }
+const pages = { home, energy: energyPage, lights: lightsPage, light: lightPage, room: roomPage, agenda: agendaPage, agschool: agSchoolPage, agendaset: agendaSetPage, navedit: navEditPage, music: musicPage, musicset: musicSetPage, teamset: teamSetPage, robot: robotPage, map: mapPage, timers: timersPage, timer: editorPage, stats: statsPage, care: carePage, events: eventsPage, more: morePage, connections: connectionsPage, rooms: roomsPage, sensors: sensorsPage, lampset: lampSetPage }
 
 // Zwevende kopregel: achtergrond tonen zodra het paneel eronder schuift.
 function checkCovered() {
@@ -2876,6 +2972,7 @@ function render() {
   syncWeather()
   syncYear()
   syncMusicNotes()
+  syncClub()
   syncMediaDetail()
   if (mpFocus && mp.el?.contains(mpFocus)) mpFocus.focus({ preventScroll: true })
   if (rollFocus) main.querySelector('.rollbar')?.focus({ preventScroll: true })
@@ -3189,6 +3286,11 @@ function handle(a) {
   }
   if (kind === 'cmdok') { ui.modal = null; return act('cmd:' + arg, () => call('POST', '/api/robot/command', { action: arg })) }
   if (kind === 'modal') { ui.modal = { type: arg }; return render() }
+  if (kind === 'teamfollow') {
+    const hid = new Set(S.settings.teamsHidden || [])
+    hid.has(arg) ? hid.delete(arg) : hid.add(arg)
+    return act('teamfollow', async () => { S.settings = await call('PUT', '/api/settings', { teamsHidden: [...hid] }) })
+  }
   if (kind === 'fav') {
     const [what, how] = arg.split(':')
     if (what === 'lights') return act(a, () => call('POST', '/api/group', { action: how }))

@@ -72,7 +72,7 @@ function snapshot() {
     ha: {
       configured: ha.configured, connected: ha.connected, error: ha.error,
       location: ha.config.location_name || '', sun: ha.sun(),
-      lights: ha.lights(s.hiddenLights, s.hiddenAreas), media: ha.media(s.hiddenLights, s.hiddenAreas, s.shownMedia), covers: ha.covers(s.hiddenLights, s.hiddenAreas), climates: ha.climates(s.hiddenLights, s.hiddenAreas), kitchen: kitchen.list().map(k => ({ ...k, lampHidden: s.hiddenLights.includes(k.id), hidden: s.hiddenLights.includes(k.id) || s.hiddenAreas.includes(k.areaId) })), waste: ha.waste(), vacuums: ha.vacuums(), paints: ha.paints(), zone: ha.config.time_zone || 'Europe/Amsterdam',
+      lights: ha.lights(s.hiddenLights, s.hiddenAreas), media: ha.media(s.hiddenLights, s.hiddenAreas, s.shownMedia), covers: ha.covers(s.hiddenLights, s.hiddenAreas), climates: ha.climates(s.hiddenLights, s.hiddenAreas), kitchen: kitchen.list().map(k => ({ ...k, lampHidden: s.hiddenLights.includes(k.id), hidden: s.hiddenLights.includes(k.id) || s.hiddenAreas.includes(k.areaId) })), waste: ha.waste(), vacuums: ha.vacuums(), paints: ha.paints(), teams: ha.teams(), zone: ha.config.time_zone || 'Europe/Amsterdam',
       calendars: [...ha.states.values()].filter(x => x.entity_id.startsWith('calendar.')).map(x => ({ id: x.entity_id, name: x.attributes?.friendly_name || x.entity_id })).sort((a, b) => a.name.localeCompare(b.name, 'nl')), agendaRev: agenda.rev,
       sensors: Object.fromEntries(Object.entries(s.sensors).map(([k, id]) => [k, ha.sensor(id)])),
       soon: forecastCache.id === s.sensors.weather && forecastCache.data ? forecastCache.data.hourly.slice(0, 12).map(f => ({ at: f.at, condition: f.condition, chance: f.chance })) : []

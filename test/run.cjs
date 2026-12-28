@@ -156,7 +156,12 @@ function server(env, port) {
     assert.equal((await api('POST', '/api/group', { action: 'toggle' })).status, 400)
   })
   await step('Favorieten kiezen en bewaren', async () => {
-    assert.deepEqual((await state()).settings.favorites, ['music', 'lights', 'robot', 'agenda'], 'Muziekkaart en Vandaag-regel staan standaard aan')
+    assert.deepEqual((await state()).settings.favorites, ['music', 'lights', 'robot', 'agenda', 'match'], 'Muziekkaart, Vandaag-regel en wedstrijdkaart staan standaard aan')
+    assert.equal((await api('PUT', '/api/settings', { teamsHidden: ['light.x'] })).status, 400, 'clubkeuze gevalideerd')
+    assert.deepEqual((await api('PUT', '/api/settings', { teamsHidden: ['sensor.team_nl', 'sensor.team_nl'] })).data.teamsHidden, ['sensor.team_nl'])
+    assert.equal((await api('PUT', '/api/settings', { teamsHidden: [] })).status, 200)
+    const teams = (await state()).ha.teams, psv = teams.find(t => t.id === 'sensor.team_psv'), nl = teams.find(t => t.id === 'sensor.team_nl')
+    assert.deepEqual([psv.phase, psv.us, psv.them, psv.away, psv.team.colors[0], nl.phase, nl.us, nl.away], ['final', 2, 1, false, '#ef2f24', 'pre', null, true], 'TeamTracker gelezen')
     assert.deepEqual((await api('PUT', '/api/settings', { favorites: ['robot'] })).data.favorites, ['robot'])
     assert.equal((await api('PUT', '/api/settings', { favorites: ['tv'] })).status, 400)
     assert.equal((await api('PUT', '/api/settings', { areaOrder: ['woonkamer', 'Hal!'] })).status, 400, 'kamervolgorde gevalideerd')
