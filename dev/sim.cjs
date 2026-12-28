@@ -100,6 +100,7 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     st('cover.zonwering', 'closed', { friendly_name: 'Zonwering', supported_features: 3, device_class: 'awning' }),
     st('calendar.rooster_leerling', 'off', { friendly_name: 'Magister Leerling Kalender' }),
     st('calendar.gezin', 'off', { friendly_name: 'Gezin' }),
+    st('calendar.postnl_bezorgingen', 'off', { friendly_name: 'PostNL Bezorgingen' }),
     st('calendar.sport', 'off', { friendly_name: 'Gezin' }),
     st('calendar.kapot', 'unavailable', { friendly_name: 'Werk' }),
     st('climate.thermostaat', 'heat', { friendly_name: 'Thermostaat', hvac_modes: ['heat', 'off'], hvac_action: 'heating', current_temperature: 19.2, temperature: 20, min_temp: 5, max_temp: 25, target_temp_step: 0.5, temperature_unit: '°C', supported_features: 385 }),
@@ -215,6 +216,8 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
       les(1, '08:30', '09:20', 'wiskunde', 'C04', 'Vervallen Automatisch'), les(1, '09:20', '10:10', 'Engelse taal', 'A08', 'Vervallen Automatisch'),
       les(2, '08:30', '09:20', 'wiskunde', 'C04'), les(2, '09:20', '12:10', 'Een heel lang vak met een naam die niet op één regel past', 'B12')
     ],
+    // PostNL zet de afzender als titel; het pakket-icoon komt van de agenda zelf.
+    'calendar.postnl_bezorgingen': () => [{ start: at(0, '08:00'), end: at(0, '18:00'), summary: 'Kiwi Electronics B.V.', description: 'Status: in_transit' }],
     'calendar.gezin': () => [
       { start: at(0, '15:30'), end: at(0, '16:00'), summary: 'Tandarts', location: 'Dorpsstraat 1' },
       { start: addDate(todayIn('Europe/Amsterdam'), 0), end: addDate(todayIn('Europe/Amsterdam'), 1), summary: 'Oud papier ophalen' },

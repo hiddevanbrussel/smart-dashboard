@@ -247,7 +247,9 @@ const agLabel = (date, opts = { weekday: 'long', day: 'numeric', month: 'long' }
 const AG_ICON = [[/school|proefwerk|huiswerk|toets|ouderavond|rapport|mentor/i, 'school'], [/tandarts|dokter|huisarts|arts\b|ziekenhuis|fysio|orthodont/i, 'doctor'], [/sport|training|voetbal|hockey|taekwondo|judo|zwem|gym|tennis|turnen|atletiek|fitness/i, 'sport'],
   [/dans|ballet|muziek|piano|gitaar|zang|koor|band/i, 'music'], [/verjaardag|jarig|feest/i, 'cake'], [/vakantie|vlucht|reis|vliegveld/i, 'plane'], [/\bwerk\b|vergadering|meeting|kantoor/i, 'work'],
   [/bezorg|pakket|postnl|dhl/i, 'package'], [/psv|ajax|feyenoord|wedstrijd|competitie/i, 'trophy'], ]
-const agIcon = e => e.kind === 'school' ? 'school' : (AG_ICON.find(([r]) => r.test(e.title)) || [0, 'calendar'])[1]
+// Bezorgagenda's (PostNL, DHL, …) hebben de afzender als titel ("Kiwi Electronics B.V."): kijk dan naar de agenda zelf.
+const AG_PARCEL = /postnl|dhl|dpd|\bups\b|\bgls\b|bezorg|pakket|parcel/i
+const agIcon = e => e.kind === 'school' ? 'school' : AG_PARCEL.test((e.source || '') + ' ' + (agCfg(e.source)?.name || '')) ? 'package' : (AG_ICON.find(([r]) => r.test(e.title)) || [0, 'calendar'])[1]
 function agHead(h1, back = 'back', filter = true) {
   return `<div class="lightsHead pageHead agHead">${button(back, 'Terug', icon('chevl'), 'agBtn')}<h1>${safe(h1)}</h1>${filter ? button('modal:agfilter', 'Agenda\'s filteren', icon('sliders'), 'agBtn' + (ui.ag.hidden.some(id => agCfg(id)) ? ' on' : '')) : '<span class="agBtnGap"></span>'}</div>`
 }
@@ -3086,7 +3088,7 @@ function morePage() {
   const glyphLine = (k) => button('nav:' + k, NAV_ITEMS[k].label, '<span aria-hidden="true">' + NAV_ITEMS[k].glyph() + '</span><div>' + NAV_ITEMS[k].label + '</div>' + icon('arrow'), 'choice')
   let html = '<div class="lightsHead pageHead"><h1>Meer</h1></div>' + (outside.length ? '<p class="pageSub">Deze onderdelen staan buiten je menubalk.</p>' : '') + (outside.length ? '<div class="navOut">' + outside.map(glyphLine).join('') + '</div>' : '') +
     '<h4>Voorkeuren</h4>' + button('go:navedit', 'Menu aanpassen', icon('sliders') + '<div>Menu aanpassen<small>' + navChoices().map(k => NAV_ITEMS[k].label).join(', ') + '</small></div>' + icon('arrow'), 'choice') +
-    (S.ha.teams?.length ? line('go:teamset', 'star', 'Wedstrijden', teamsFollowed().length + ' van ' + S.ha.teams.length + ' clubs gevolgd') : '') +
+    (S.ha.teams?.length ? line('go:teamset', 'ball', 'Wedstrijden', teamsFollowed().length + ' van ' + S.ha.teams.length + ' clubs gevolgd') : '') +
     line('go:musicset', 'music', 'Muziek', ui.music.status?.direct?.connected ? 'Music Assistant rechtstreeks verbonden' : ui.music.status?.direct?.configured ? 'Rechtstreekse koppeling werkt niet' : 'Via Home Assistant') +
     themes() + tabletSettings() + '<h4>Woning</h4>' +
     line('go:connections', 'link', 'Verbindingen', 'Home Assistant: ' + safe(st(S.ha)) + ' · Valetudo: ' + safe(st(S.robot))) +

@@ -1334,7 +1334,8 @@ body:not(.dark) .agBtn{background:#fff9;border-color:color-mix(in srgb,var(--bra
 body:not(.dark) .agWeek button[aria-pressed=true]{background:var(--brand);color:var(--onAccent)}
 body:not(.dark) .agWeek button[aria-pressed=true] b{color:#fff}
 .agLine{list-style:none;margin:0;padding:0;position:relative}
-.agLine:before{content:'';position:absolute;left:calc(13cqw + 5px);top:30px;bottom:30px;width:2px;border-radius:2px;background:#b699d040}
+/* Stippellijn precies door het midden van de bolletjes (kolom 12cqw + gap 2.4cqw + halve bol 6px), van eerste tot laatste bol. */
+.agLine:before{content:'';position:absolute;left:calc(14.4cqw + 4px);top:34px;bottom:calc(34px + 3cqw);width:4px;background:radial-gradient(circle,#b699d0 1.3px,transparent 1.7px) center top/4px 8px repeat-y;opacity:.75}
 .agItem,.dark .agItem{display:grid;grid-template-columns:12cqw 12px minmax(0,1fr);align-items:center;gap:2.4cqw;width:100%;padding:0;margin:0 0 3cqw;background:none;box-shadow:none;text-align:left;color:var(--ink);border-radius:5cqw}
 .agItem time{font-size:3.7cqw;color:var(--muted);font-weight:500;text-align:right}
 .agDot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--paper);position:relative;z-index:1}
