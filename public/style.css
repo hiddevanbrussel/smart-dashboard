@@ -2156,3 +2156,23 @@ body:not(.dark) .mBig{background:#f2eef7}
 .homeNotes svg{display:none;animation:none}
 .homeNotes svg:first-child{display:block;left:80%;top:62%}}
 
+
+/* Muziek › Voor jou: Topkeuzes voor jou als uitgelichte kaarten (eerste groot), tekst over de hoes zoals in Music Assistant */
+.mTop{display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw}
+.mTopCard,.dark .mTopCard{position:relative;display:block;width:100%;min-width:0;aspect-ratio:1;padding:0;border-radius:4.4cqw;overflow:hidden;background:#2b2440;box-shadow:none;color:#fff;text-align:left}
+.mTopCard.big{grid-column:1/-1;aspect-ratio:16/10}
+.mTopCard .mtImg{position:absolute;inset:0;background:var(--img,linear-gradient(135deg,#6d4fc2,#e0567e)) center/cover no-repeat;transition:transform .3s}
+.mTopCard:active .mtImg{transform:scale(1.03)}
+.mTopCard::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0007 0%,#0000 34%,#0000 46%,#000b 100%);pointer-events:none}
+.mTopCard .mtText{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;gap:.4cqw;padding:3cqw 3.4cqw}
+.mTopCard em{position:absolute;top:2.8cqw;left:3.4cqw;right:3.4cqw;font-style:normal;font-size:2.6cqw;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #0008}
+.mTopCard em::before{content:'✦ '}
+.mTopCard small{font-size:2.8cqw;font-weight:700;opacity:.9}
+.mTopCard b{max-width:100%;font-size:4.2cqw;font-weight:800;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 4px #0009}
+.mTopCard .mtSub{max-width:100%;font-size:3cqw;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mTopCard.big em{font-size:3cqw;top:3.6cqw;left:4.4cqw}
+.mTopCard.big .mtText{padding:4cqw 4.4cqw}
+.mTopCard.big small{font-size:3.2cqw}
+.mTopCard.big b{font-size:7cqw;-webkit-line-clamp:2}
+.mTopCard.big .mtSub{font-size:3.4cqw}
+.mTopCard[disabled] .mtImg{filter:grayscale(.4)}

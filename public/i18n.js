@@ -1131,7 +1131,11 @@ const EN = {
 "wit": "white",
 "Wit": "White",
 "\u0001 over \u0001": "\u0001 in \u0001",
-"Gelukkig \u0001!": "Happy \u0001!"
+"Gelukkig \u0001!": "Happy \u0001!",
+"Topkeuzes voor jou": "Top picks for you",
+"Nummer": "Track",
+"Luisterboek": "Audiobook",
+"Openen: \u0001, \u0001": "Open: \u0001, \u0001"
 }
 let trDom = () => {}
 const tr = (() => {
