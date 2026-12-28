@@ -118,6 +118,14 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     // TeamTracker (HACS): een gespeelde thuiswedstrijd en een uitwedstrijd morgen.
     st('sensor.team_psv', 'POST', { friendly_name: 'team_psv', sport: 'soccer', league_name: 'Eredivisie', team_abbr: 'PSV', team_name: 'PSV', team_long_name: 'PSV', team_homeaway: 'home', team_colors: ['#ef2f24', '#000000'], team_score: '2', opponent_abbr: 'PEC', opponent_name: 'PEC', opponent_long_name: 'PEC Zwolle', opponent_colors: ['#0000d4', '#000000'], opponent_score: '1', event_id: '401875505', date: new Date(Date.now() - 3 * 3600e3).toISOString(), clock: 'FT', venue: 'Philips Stadion', last_play: null, event_url: 'https://www.espn.nl/voetbal/wedstrijd/_/wedstrijdId/401875505/pec-zwolle-psv' }),
     st('sensor.team_nl', 'PRE', { friendly_name: 'team_nl', sport: 'soccer', league_name: 'Vriendschappelijk', team_abbr: 'NED', team_name: 'Nederland', team_long_name: 'Nederland', team_homeaway: 'away', team_colors: ['#ff7f00', '#ffffff'], team_score: null, opponent_abbr: 'BEL', opponent_name: 'België', opponent_long_name: 'België', opponent_colors: ['#e30613', '#000000'], opponent_score: null, event_id: '501', date: new Date(Date.now() + 20 * 3600e3).toISOString(), clock: null, venue: 'Koning Boudewijnstadion' }),
+    // Camera's: deurbel met stream, beweging en belknop (hetzelfde apparaat); tuin alleen foto; zolder offline.
+    st('camera.voordeur', 'idle', { friendly_name: 'Voordeur', supported_features: 2, entity_picture: '/api/camera_proxy/camera.voordeur?token=x' }),
+    st('camera.voordeur_foto', 'idle', { friendly_name: 'Voordeur foto', supported_features: 0 }),
+    st('binary_sensor.voordeur_bezoeker', 'off', { friendly_name: 'Voordeur bezoeker' }),
+    st('binary_sensor.voordeur_beweging', 'off', { friendly_name: 'Voordeur beweging', device_class: 'motion' }),
+    st('camera.achtertuin', 'idle', { friendly_name: 'Achtertuin', supported_features: 0 }),
+    st('camera.zolder', 'unavailable', { friendly_name: 'Zolder', supported_features: 2 }),
+    st('camera.valetudo_map_data', 'idle', { friendly_name: 'Valetudo kaart' }),
     // Tuya-strip (zoals tuya-local): kleurcombinatie als paint-code, vaste scènes, en een invoerlijst met bewaarde combinaties.
     st('light.ledstrip', 'on', { friendly_name: 'Ledstrip', brightness: 168, supported_color_modes: ['color_temp', 'hs'], color_mode: 'hs', rgb_color: [255, 105, 180], color_temp_kelvin: null, min_color_temp_kelvin: 2700, max_color_temp_kelvin: 6500, effect_list: ['Scene', 'Music', 'off'], effect: 'off' }),
     st('text.ledstrip_paint', 'AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', { friendly_name: 'Ledstrip Paint' }),
@@ -125,8 +133,8 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     st('input_select.led_strip_paint_presets', 'Blauw, paars, rood, oranje | AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', { friendly_name: 'LED strip paint-presets', options: ['Paars, roze, oranje, geel | AAMACgABHQMJAuEBUgKLA+gBUwPQA9gAGQPoA+gAOwLoA+Q=', 'Blauw, paars, rood, oranje | AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', 'Roze | AAEAFAABIgOiA+g=', 'Wit | AAEAFAAAAAAAA+g=', 'Groen, cyaan, paars | AAMACgAAXAFzA2MAwQKjA9wAwQPkA9wBAwKwA+A='] })
   ].map(s => [s.entity_id, s]))
   const areas = [{ area_id: 'keuken', name: 'Keuken' }, { area_id: 'woonkamer', name: 'Woonkamer' }, { area_id: 'hal', name: 'Hal' }]
-  const entities = [['light.kookeiland', 'keuken'], ['light.koffiecorner', 'keuken'], ['light.eettafel', 'woonkamer'], ['light.pui', 'woonkamer'], ['light.hal', null, 'dev_hal'], ['media_player.keuken', 'keuken'], ['media_player.tv_woonkamer', 'woonkamer'], ['media_player.radio', 'woonkamer'], ['cover.rolluik_woonkamer', 'woonkamer'], ['cover.zonwering', 'woonkamer'], ['climate.thermostaat', 'woonkamer'], ['climate.airco_keuken', 'keuken'], ['climate.airco_hal', 'hal'], ['climate.vloer', 'woonkamer'], ['media_player.ma_hal', 'hal'], ['light.ledstrip', 'woonkamer', 'dev_strip'], ['text.ledstrip_paint', null, 'dev_strip'], ['select.ledstrip_scene', null, 'dev_strip']].map(([entity_id, area_id, device_id]) => ({ entity_id, area_id, device_id: device_id || null, platform: ['media_player.keuken', 'media_player.radio', 'media_player.ma_hal'].includes(entity_id) ? 'music_assistant' : entity_id.split('.')[0] === 'media_player' ? 'cast' : 'demo', unique_id: { 'media_player.keuken': 'apaecf000001', 'media_player.ma_hal': 'apaecf000002', 'media_player.radio': 'RINCON_TEST01400' }[entity_id] || entity_id }))
-  const devices = [{ id: 'dev_hal', area_id: 'hal' }, { id: 'dev_strip', area_id: 'woonkamer', name: 'Ledstrip' }]
+  const entities = [['light.kookeiland', 'keuken'], ['light.koffiecorner', 'keuken'], ['light.eettafel', 'woonkamer'], ['light.pui', 'woonkamer'], ['light.hal', null, 'dev_hal'], ['media_player.keuken', 'keuken'], ['media_player.tv_woonkamer', 'woonkamer'], ['media_player.radio', 'woonkamer'], ['cover.rolluik_woonkamer', 'woonkamer'], ['cover.zonwering', 'woonkamer'], ['climate.thermostaat', 'woonkamer'], ['climate.airco_keuken', 'keuken'], ['climate.airco_hal', 'hal'], ['climate.vloer', 'woonkamer'], ['media_player.ma_hal', 'hal'], ['light.ledstrip', 'woonkamer', 'dev_strip'], ['camera.voordeur', 'hal', 'dev_bell'], ['camera.voordeur_foto', 'hal', 'dev_bell'], ['binary_sensor.voordeur_bezoeker', null, 'dev_bell'], ['binary_sensor.voordeur_beweging', null, 'dev_bell'], ['camera.achtertuin', 'woonkamer'], ['camera.zolder', 'woonkamer'], ['text.ledstrip_paint', null, 'dev_strip'], ['select.ledstrip_scene', null, 'dev_strip']].map(([entity_id, area_id, device_id]) => ({ entity_id, area_id, device_id: device_id || null, platform: ['media_player.keuken', 'media_player.radio', 'media_player.ma_hal'].includes(entity_id) ? 'music_assistant' : entity_id.split('.')[0] === 'media_player' ? 'cast' : 'demo', unique_id: { 'media_player.keuken': 'apaecf000001', 'media_player.ma_hal': 'apaecf000002', 'media_player.radio': 'RINCON_TEST01400' }[entity_id] || entity_id }))
+  const devices = [{ id: 'dev_hal', area_id: 'hal' }, { id: 'dev_strip', area_id: 'woonkamer', name: 'Ledstrip' }, { id: 'dev_bell', area_id: 'hal', name: 'Deurbel' }]
   // Keuken (Home Connect, zoals de echte koppeling): oven en combimagnetron, entiteiten op BSH-sleutel in unique_id.
   const hcDev = { aa11bb22cc33: { slug: 'oven', name: 'Oven', model: 'HB1', mw: false }, dd44ee55ff66: { slug: 'magnetron', name: 'Magnetron', model: 'CM1', mw: true } }
   const hcProgs = d => d.mw ? ['Hot air (Heating mode)', 'Top bottom heating (Heating mode)', '90 watt', '180 watt', '360 watt', '600 watt', 'Max', 'Pizza mit duennem boden 1 stueck'] : ['Hot air', 'Top bottom heating', 'Grill large area', 'Pizza setting', 'Keep warm', 'Rinderrouladen']
@@ -226,7 +234,9 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     for (const c of conns) for (const sub of c.subs) c.send({ id: sub, type: 'event', event: { event_type: 'state_changed', data: { entity_id: id, old_state: old, new_state: next } } })
   }
   // Hoezen zoals Home Assistant ze via /api/media_player_proxy levert (alleen met token).
+  const streams = { n: 0 } // open camerastreams, voor tests (GET /sim/streams)
   const server = http.createServer((req, res) => {
+    if (req.url === '/sim/streams') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(streams)) }
     // Nagebootste Music Assistant-server: POST /ma/api met Bearer-token.
     if (req.url === '/ma/api' && req.method === 'POST') {
       let raw = ''
@@ -268,6 +278,24 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
           default: return out(404, { error_code: 'invalid_command', details: 'Onbekend commando ' + m.command })
         }
       })
+      return
+    }
+    // Camera's zoals Home Assistant ze levert: /api/camera_proxy (foto) en /api/camera_proxy_stream (MJPEG), alleen met token.
+    const cam = req.url.split('?')[0].match(/^\/api\/camera_proxy(_stream)?\/(camera\.[a-z0-9_]+)$/)
+    if (cam) {
+      if (req.headers.authorization !== 'Bearer ' + token) { res.statusCode = 401; return res.end() }
+      const st = states.get(cam[2]), fsx = require('node:fs'), pth = require('node:path')
+      if (!st || st.state === 'unavailable') { res.statusCode = 500; return res.end() }
+      const pics = cam[2] === 'camera.achtertuin' ? ['cam-tuin.jpg'] : ['cam-voordeur.jpg', 'cam-voordeur2.jpg']
+      if (!cam[1]) { res.writeHead(200, { 'Content-Type': 'image/jpeg' }); return res.end(fsx.readFileSync(pth.join(__dirname, 'media', pics[0]))) }
+      res.writeHead(200, { 'Content-Type': 'multipart/x-mixed-replace;boundary=frame' })
+      let i = 0
+      const frame = () => { const b = fsx.readFileSync(pth.join(__dirname, 'media', pics[i++ % pics.length])); res.write('--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ' + b.length + '\r\n\r\n'); res.write(b); res.write('\r\n') }
+      // SIM_CAM_DELAY: vertraagde stream nabootsen (ms tot het eerste beeld).
+      const t0 = setTimeout(() => { frame(); timer = setInterval(frame, 500) }, Number(process.env.SIM_CAM_DELAY || 0))
+      let timer = null
+      streams.n++
+      req.on('close', () => { clearTimeout(t0); clearInterval(timer); streams.n-- })
       return
     }
     const file = { '/api/media_player_proxy/media_player.keuken': ['cover.png', 'application/octet-stream'], '/api/media_player_proxy/media_player.tv_woonkamer': ['poster.svg', 'image/svg+xml'] }[req.url.split('?')[0]]

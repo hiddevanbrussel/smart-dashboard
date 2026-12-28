@@ -99,6 +99,24 @@ function server(env, port) {
     assert.equal((await api('POST', '/api/light', { entity_id: 'light.ledstrip', action: 'scene', scene: 'Party' })).status, 200)
     assert.deepEqual([ha.calls.at(-1).domain, ha.calls.at(-1).service, ha.calls.at(-1).service_data.option], ['select', 'select_option', 'Party'])
   })
+  await step('Camera\'s: per apparaat één kaart, beelden alleen via de server', async () => {
+    const cams = (await state()).ha.cameras
+    assert.deepEqual(cams.map(c => c.id).sort(), ['camera.achtertuin', 'camera.voordeur', 'camera.zolder'], 'geen kaartcamera, geen dubbele deurbel')
+    const vd = cams.find(c => c.id === 'camera.voordeur')
+    assert.ok(vd.stream && vd.online && vd.sensors.some(x => x.id === 'binary_sensor.voordeur_bezoeker'), 'stream en sensoren van hetzelfde apparaat')
+    assert.equal(cams.find(c => c.id === 'camera.achtertuin').stream, false)
+    const snap = await fetch(app.base + '/api/camera/snap?e=camera.voordeur')
+    assert.equal(snap.status, 200); assert.equal(snap.headers.get('content-type'), 'image/jpeg'); assert.equal(snap.headers.get('cache-control'), 'no-store')
+    assert.equal((await fetch(app.base + '/api/camera/snap?e=camera.valetudo_map_data')).status, 404, 'kaartcamera niet bereikbaar')
+    assert.equal((await fetch(app.base + '/api/camera/live?e=camera.achtertuin')).status, 409, 'alleen foto: geen stream')
+    assert.equal((await fetch(app.base + '/api/camera/snap?e=camera.zolder')).status, 502, 'offline: geen beeld')
+    assert.equal((await api('PUT', '/api/settings', { cameras: { 'camera.voordeur': { bell: 'light.x' } } })).status, 400, 'alleen sensoren')
+    assert.equal((await api('PUT', '/api/settings', { cameras: { 'camera.voordeur': { bell: 'binary_sensor.voordeur_bezoeker', motion: null } }, cardSizes: { 'camera.achtertuin': 'large' } })).status, 200)
+    assert.equal((await state()).ha.cameras.find(c => c.id === 'camera.voordeur').bell.state, 'off')
+    assert.equal((await api('PUT', '/api/settings', { hiddenLights: ['camera.voordeur'] })).status, 200)
+    assert.equal((await fetch(app.base + '/api/camera/snap?e=camera.voordeur')).status, 404, 'verborgen camera: geen beeld')
+    assert.equal((await api('PUT', '/api/settings', { hiddenLights: [], cameras: {} })).status, 200)
+  })
   await step('Andere domeinen en onbereikbare lampen geweigerd', async () => {
     const n = ha.calls.length
     assert.equal((await api('POST', '/api/light', { entity_id: 'vacuum.dreame', action: 'toggle' })).status, 404)

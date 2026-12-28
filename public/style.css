@@ -2222,3 +2222,74 @@ body:not(.dark) .mBig{background:#f2eef7}
 /* Dreame in het raam: zelfde 440×404-uitsnede als het weercanvas, onder tekst en knoppen (zie vacuum.js) */
 .front .land .vacBox{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:440/404;z-index:0;pointer-events:none}
 .vacBox .windowVac{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+
+/* Camera's onder Apparaten: klein (icoon, naam, status) en groot (twee kolommen, stilstaand beeld) */
+.lightTile.camera .tileToggle svg{color:#7a5c8a}
+.dark .lightTile.camera .tileToggle svg{color:#c9b3e8}
+.lightTile.camera .tileOpen small[data-tone=off]{color:var(--muted)}
+.lightTile.camera .tileOpen small[data-tone=warn]{color:#c07400;font-weight:600}
+.dark .lightTile.camera .tileOpen small[data-tone=warn]{color:#ffbf6a}
+.lightTile.camera .camDot{display:inline-block;width:7px;height:7px;margin:0 1.4cqw 0 0;padding:0;border-radius:50%;background:#2fae6b;vertical-align:.15em}
+.lightTile.camera.large{grid-column:1/-1;position:relative;display:block;padding:0;min-height:0;aspect-ratio:16/10;overflow:hidden;background:#241a2d}
+.lightTile.camera.large .camOpen{position:absolute;inset:0;width:100%;height:100%;padding:0;border-radius:inherit;background:none;display:block;color:#fff;text-align:left}
+.camImg{position:absolute;inset:0;background:linear-gradient(160deg,#3a2c46,#1f1727)}
+.camImg img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.camImg.has img{opacity:1}
+.lightTile.camera.large .camOpen::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0006 0,#0000 30%,#0000 60%,#000a 100%);pointer-events:none}
+.camAge{position:absolute;z-index:1;top:3cqw;left:3cqw;padding:1cqw 2.6cqw;border-radius:99px;background:#0008;font-size:3.1cqw;font-weight:600;color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.camCap{position:absolute;z-index:1;left:4cqw;bottom:3.4cqw;right:14cqw;display:flex;align-items:center;gap:2cqw;font-size:4.2cqw;font-weight:700;text-shadow:0 1px 4px #0009}
+.camCap svg,.camExp svg{width:6cqw;height:6cqw;flex:none}
+.camCap b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camExp{position:absolute;z-index:1;right:4cqw;bottom:3.4cqw;line-height:0}
+.camFail{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6cqw;background:#1f1727e6;color:#fff;font-weight:600}
+.camFail[hidden]{display:none}
+.camRetry,.dark .camRetry{min-height:44px;padding:0 4.6cqw;border-radius:99px;background:#ffffff26;color:#fff;font-weight:700;box-shadow:none}
+
+/* Cameradetail: paneel van onderen (mobiel), dialoog op de tablet */
+.controls.camCtl{top:auto;bottom:0;max-height:94dvh;height:auto}
+.camCtl .detail{display:flex;flex-direction:column;gap:4cqw;padding:2cqw 5.6cqw calc(6cqw + env(safe-area-inset-bottom))}
+.camHead{display:flex;align-items:flex-start;justify-content:space-between;gap:3cqw;text-align:left;margin-top:2cqw}
+.camHead small{display:block;font-size:3.6cqw;color:#d9c4ea;font-weight:600}
+.camHead h3{margin:.4cqw 0 0;font-size:7cqw;line-height:1.1;color:#fff}
+.camX,.dark .camX{flex:none;width:11cqw;height:11cqw;min-width:44px;min-height:44px;border-radius:50%;background:#ffffff22;color:#fff;box-shadow:none;padding:0}
+.camStage{position:relative;width:100%;aspect-ratio:16/10;border-radius:5cqw;overflow:hidden;background:#140f19}
+.camStage img{width:100%;height:100%;object-fit:contain;display:block}
+.camStage:fullscreen{border-radius:0;background:#000}
+.camBadge{position:absolute;top:3cqw;left:3cqw;display:inline-flex;align-items:center;gap:1.4cqw;padding:1cqw 2.8cqw;border-radius:99px;background:#0009;color:#fff;font-size:3.4cqw;font-weight:800;letter-spacing:.03em}
+.camBadge.live::before{content:'';width:2cqw;height:2cqw;border-radius:50%;background:#ff3b4e}
+.camBadge.live{text-transform:uppercase}
+.camBadge[hidden]{display:none}
+.camNo{position:absolute;inset:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6cqw;color:#fff;font-weight:600}
+.camNo[hidden]{display:none}
+.camActs{display:flex;justify-content:center;gap:10cqw}
+.camActs:empty{display:none}
+.camAct:focus-visible .camBtn{outline:3px solid #fff;outline-offset:2px}
+.camAct,.dark .camAct,.camAct:focus,.camAct:hover{display:flex;flex-direction:column;align-items:center;gap:2cqw;background:none;box-shadow:none;color:#fff;padding:0;min-width:44px}
+.camBtn{display:grid;place-items:center;width:15cqw;height:15cqw;min-width:52px;min-height:52px;border-radius:50%;background:#ffffff1f}
+.camBtn svg{width:7cqw;height:7cqw}
+.camAct small{font-size:3.6cqw;color:#fff}
+.camMotion{display:flex;align-items:center;gap:3cqw;padding:3.6cqw 4.4cqw;border-radius:4.4cqw;background:#ffffff14;color:#fff}
+.camMotion svg{width:6.4cqw;height:6.4cqw;flex:none}
+.camMotion span{flex:1}
+.camCfg select{max-width:52%}
+@media(prefers-reduced-motion:reduce){.camImg img{transition:none}}
+
+/* Deurbelmelding: tijdelijk, bovenaan, ook boven de rustmodus (vaste maten: telefoon en tablet gelijk) */
+.bellNote{position:fixed;z-index:70;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);width:min(calc(100vw - 24px),440px);box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px;border-radius:20px;background:#2c2034f2;color:#fff;box-shadow:0 12px 36px #0006;animation:bell-in .3s ease-out;font-size:15px}
+.bellNote img{width:84px;aspect-ratio:16/10;object-fit:cover;border-radius:12px;flex:none}
+.bellIco{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#ffbf00;color:#2c2034;flex:none}
+.bellIco svg{width:24px;height:24px}
+.bellText{flex:1;min-width:0}
+.bellText b{display:block;font-size:15px;line-height:1.25}
+.bellText small{display:block;font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bellOpen,.dark .bellOpen{min-height:44px;padding:0 14px;border-radius:99px;background:#ffbf00;color:#2c2034;font-size:15px;font-weight:800;box-shadow:none;flex:none}
+.bellX,.dark .bellX{width:44px;height:44px;border-radius:50%;background:#ffffff1f;color:#fff;box-shadow:none;padding:0;flex:none}
+.bellX svg{width:20px;height:20px}
+@keyframes bell-in{from{opacity:0;transform:translate(-50%,-8px)}}
+@media(prefers-reduced-motion:reduce){.bellNote{animation:none}}
+.camCtl .camHead{align-self:stretch;width:100%}
+.camCtl .camHead>div{text-align:left;flex:1;min-width:0}
+.camCtl .camHead h3,.camCtl .camHead small{text-align:left}
+.camCtl .camAct,.camCtl .camAct:focus,.camCtl .camAct:hover,.camCtl .camAct:active{background:none!important;box-shadow:none!important}
+.lightTile.camera.large .camCap{justify-content:flex-start}
+.camCtl .camStage{align-self:stretch}

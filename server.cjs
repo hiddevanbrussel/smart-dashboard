@@ -32,6 +32,7 @@ const scheduler = new Scheduler({ store, robot, onChange: () => changed() })
 const root = path.join(__dirname, 'public')
 const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', webp: 'image/webp', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json' }
 const files = new Map()
+const cameraLive = new Set() // lopende camerastreams (AbortControllers)
 ;(function walk(dir) {
   for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, f.name)
@@ -72,7 +73,7 @@ function snapshot() {
     ha: {
       configured: ha.configured, connected: ha.connected, error: ha.error,
       location: ha.config.location_name || '', sun: ha.sun(),
-      lights: ha.lights(s.hiddenLights, s.hiddenAreas), media: ha.media(s.hiddenLights, s.hiddenAreas, s.shownMedia), covers: ha.covers(s.hiddenLights, s.hiddenAreas), climates: ha.climates(s.hiddenLights, s.hiddenAreas), kitchen: kitchen.list().map(k => ({ ...k, lampHidden: s.hiddenLights.includes(k.id), hidden: s.hiddenLights.includes(k.id) || s.hiddenAreas.includes(k.areaId) })), waste: ha.waste(), vacuums: ha.vacuums(), paints: ha.paints(), teams: ha.teams(), zone: ha.config.time_zone || 'Europe/Amsterdam',
+      lights: ha.lights(s.hiddenLights, s.hiddenAreas), media: ha.media(s.hiddenLights, s.hiddenAreas, s.shownMedia), covers: ha.covers(s.hiddenLights, s.hiddenAreas), climates: ha.climates(s.hiddenLights, s.hiddenAreas), kitchen: kitchen.list().map(k => ({ ...k, lampHidden: s.hiddenLights.includes(k.id), hidden: s.hiddenLights.includes(k.id) || s.hiddenAreas.includes(k.areaId) })), waste: ha.waste(), vacuums: ha.vacuums(), paints: ha.paints(), teams: ha.teams(), cameras: ha.cameras(s.hiddenLights, s.hiddenAreas, s.cameras || {}), zone: ha.config.time_zone || 'Europe/Amsterdam',
       calendars: [...ha.states.values()].filter(x => x.entity_id.startsWith('calendar.')).map(x => ({ id: x.entity_id, name: x.attributes?.friendly_name || x.entity_id })).sort((a, b) => a.name.localeCompare(b.name, 'nl')), agendaRev: agenda.rev,
       sensors: Object.fromEntries(Object.entries(s.sensors).map(([k, id]) => [k, ha.sensor(id)])),
       soon: forecastCache.id === s.sensors.weather && forecastCache.data ? forecastCache.data.hourly.slice(0, 12).map(f => ({ at: f.at, condition: f.condition, chance: f.chance })) : []
@@ -201,6 +202,34 @@ async function api(req, res, url) {
     } catch (e) { throw e.status ? httpError(e.status, e.message) : httpError(502, 'Music Assistant gaf geen antwoord') }
   }
   if (route === 'GET /api/energy') return send(res, 200, await energy.report(url.searchParams.get('period') || 'day', url.searchParams.get('offset') || 0))
+  // Camera's: beelden alleen via deze server (geautoriseerd), nooit een openbare camera-URL of token naar de browser.
+  if (route === 'GET /api/camera/snap' || route === 'GET /api/camera/live') {
+    const id = url.searchParams.get('e') || '', s = store.data.settings
+    const cam = /^camera\.[a-z0-9_]{1,100}$/.test(id) && ha.cameras(s.hiddenLights, s.hiddenAreas, s.cameras || {}).find(c => c.id === id && !c.hidden)
+    if (!cam) throw httpError(404, 'Camera niet gevonden')
+    if (!ha.connected) throw httpError(503, 'Home Assistant is niet verbonden')
+    const head = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" }
+    if (route === 'GET /api/camera/snap') {
+      const img = await ha.cameraImage(id).catch(() => null)
+      if (!img) return send(res, 502, { error: 'Geen beeld' })
+      res.writeHead(200, { ...head, 'Content-Type': img.type, 'X-Image-At': String(Date.now()) })
+      return res.end(img.buf)
+    }
+    if (!cam.stream) throw httpError(409, 'Deze camera heeft geen stream')
+    if (cameraLive.size >= 4) throw httpError(429, 'Te veel camerabeelden tegelijk')
+    const ctl = new AbortController(), stop = () => { ctl.abort(); cameraLive.delete(ctl) }
+    cameraLive.add(ctl)
+    req.on('close', stop)
+    const timer = setTimeout(stop, 10 * 60e3) // nooit eindeloos doorlopen
+    try {
+      const up = await ha.cameraStream(id, ctl.signal)
+      const type = up?.headers.get('content-type') || ''
+      if (!up || !up.ok || !/^multipart\/x-mixed-replace/i.test(type)) { stop(); clearTimeout(timer); return send(res, 502, { error: 'Geen stream' }) }
+      res.writeHead(200, { ...head, 'Content-Type': type })
+      for await (const chunk of up.body) { if (ctl.signal.aborted) break; if (!res.write(chunk)) await new Promise(r => res.once('drain', r)) }
+    } catch {} finally { clearTimeout(timer); stop(); if (!res.headersSent) send(res, 502, { error: 'Geen stream' }); else res.end() }
+    return
+  }
   if (route === 'GET /api/media/art') {
     const id = url.searchParams.get('e') || ''
     if (!/^media_player\.[a-z0-9_]+$/.test(id)) throw httpError(400, 'Ongeldige speler')
@@ -383,7 +412,7 @@ const server = http.createServer(async (req, res) => {
   if (!file) return send(res, 404, { error: 'Niet gevonden' })
   const ext = file.split('.').pop()
   res.setHeader('Content-Type', types[ext])
-  if (ext === 'html') res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+  if (ext === 'html') res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
   else if (ext === 'webp' || ext === 'png') res.setHeader('Cache-Control', 'public, max-age=86400')
   res.end(req.method === 'HEAD' ? undefined : fs.readFileSync(file))
 })

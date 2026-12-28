@@ -3,7 +3,7 @@
 // Toevoegingen: vaatwasser (resttijd in minuten) en fase 'action' (het apparaat vraagt een handeling) → 'Actie nodig'.
 const KK_SUPPORTED = new Set(['oven', 'microwave', 'dishwasher'])
 const kkValid = s => s === 'large' || s === 'small'
-const kkEditable = d => KK_SUPPORTED.has(d?.kind) && typeof d.id === 'string' && !!d.id.trim()
+const kkEditable = d => (KK_SUPPORTED.has(d?.kind) || d?.kind === 'camera') && typeof d.id === 'string' && !!d.id.trim()
 function kkSizeFor(d, saved = {}) {
   if (!kkEditable(d)) return d?.size
   if (Object.hasOwn(saved, d.id) && kkValid(saved[d.id])) return saved[d.id]
