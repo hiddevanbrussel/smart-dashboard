@@ -808,6 +808,19 @@ function syncClub() {
 // alleen in die variant. Schakelen gaat via de server: de app stuurt ruimte + aan/uit, de server kiest de entiteit.
 const HOUSE_ROOMS = [['living', 'Woonkamer'], ['kitchen', 'Keuken'], ['bed', 'Slaapkamer'], ['office', 'Werkkamer'], ['bath', 'Badkamer']]
 const hp = { el: null, canvas: null, view: null, scene: null, watch: null, loading: false, failedAt: 0, css: null, key: '', paused: false, map: '' }
+// Zelfde lijst als bridge.mjs: bij deze toestanden is het scherm actief. Controleer idle per tv.
+const TV_ON = ['on', 'playing', 'paused', 'idle', 'buffering']
+function houseTvSheet() {
+  const cfg = ui.houseCfg, cur = S.house?.mapping?.tv || '', q = (ui.houseQuery || '').trim().toLowerCase()
+  let h = `<header><h3>Televisie</h3>${button('close', 'Sluiten', icon('close'))}</header>`
+  if (!cfg) return h + '<p class="notice">Televisies ophalen…</p>'
+  const list = (cfg.tvChoices || []).filter(c => !q || (c.name + ' ' + c.area + ' ' + c.id).toLowerCase().includes(q))
+  if ((cfg.tvChoices || []).length > 6) h += `<label class="mSearch lsearch">${icon('search')}<input type="search" data-field="houseq" placeholder="Zoek een tv" aria-label="Zoek een tv" value="${safe(ui.houseQuery || '')}"></label>`
+  h += '<div class="box">' + button('houseset:tv:', 'Niet gekoppeld', `<div>Niet gekoppeld</div>${!cur ? icon('check') : ''}`, 'choice', 'aria-pressed="' + !cur + '"')
+  h += list.map(c => button('houseset:tv:' + c.id, c.name, `<div>${safe(c.name)}<small>${safe([c.area, c.state === 'unavailable' || c.state === 'missing' ? 'Niet beschikbaar' : ''].filter(Boolean).join(' · ') || c.id)}</small></div>${cur === c.id ? icon('check') : ''}`, 'choice', 'aria-pressed="' + (cur === c.id) + '"')).join('') + '</div>'
+  if (!list.length) h += '<p class="notice">Geen televisie gevonden.</p>'
+  return h
+}
 const proOn = () => S?.features?.proHouse === true && S.house?.style !== 'classic' && !isTablet()
 // Een opdracht mag nooit blijven hangen: na 8 s een duidelijke melding.
 function callT(method, path, body, ms = 8000) {
@@ -883,19 +896,20 @@ function syncHouse() {
   sampleSky()
 }
 // Instellingen > Woning > Ruimtes koppelen.
-const houseName = id => ui.houseCfg?.choices.find(c => c.id === id)?.name || S.ha.lights.find(l => l.id === id)?.name || id
+const houseName = id => [...(ui.houseCfg?.choices || []), ...(ui.houseCfg?.tvChoices || [])].find(c => c.id === id)?.name || S.ha.lights.find(l => l.id === id)?.name || id
 function houseSummary() {
-  const n = Object.values(S.house?.mapping || {}).filter(Boolean).length
+  const n = HOUSE_ROOMS.filter(([k]) => S.house?.mapping?.[k]).length
   return S.house?.style === 'classic' ? 'Klassieke woning' : n + ' van 5 ruimtes gekoppeld'
 }
 function houseLoad() {
   houseApi.settings().then(r => { ui.houseCfg = r; render() }).catch(e => { ui.houseCfg = { error: e.message, choices: [], mapping: S.house?.mapping || {} }; render() })
 }
 function houseSet(room, id) {
-  if (!HOUSE_ROOMS.some(([k]) => k === room)) return
+  if (room !== 'tv' && !HOUSE_ROOMS.some(([k]) => k === room)) return
   const next = { ...(S.house?.mapping || {}) }
   for (const [k] of HOUSE_ROOMS) next[k] ||= ''
   next[room] = id
+  if (!next.tv) delete next.tv
   ui.modal = null
   return act('houseset', async () => {
     const saved = await houseApi.configure(next)
@@ -924,10 +938,16 @@ function houseSetPage() {
     const sw = id && ok ? `<button role="switch" class="switch" aria-label="${safe(name)} licht" aria-checked="${s === 'on'}" data-action="houseroom:${k}" ${busy || ui.busy ? 'disabled' : ''}></button>` : ''
     return `<div class="row houseRow">${button('housepick:' + k, name + ' koppelen, nu: ' + (id ? houseName(id) : 'niet gekoppeld'), `<span class="left"><b>${safe(name)}</b><small class="${id && !ok ? 'bad' : ''}">${sub}</small></span>${icon('arrow')}`, 'housePick', ui.busy ? 'disabled' : '')}${sw}</div>`
   }).join('') + '</div>'
+  // Televisie: alleen uitlezen. Aan = zachte tv-gloed in het woonkamerraam; er gaat nooit een opdracht naar de tv.
+  const tvId = map.tv, tvS = st[tvId]?.state, tvGone = tvId && (!tvS || tvS === 'missing' || tvS === 'unavailable')
+  const tvSub = !tvId ? 'Niet gekoppeld' : safe(houseName(tvId)) + (tvGone ? ' · niet beschikbaar' : TV_ON.includes(tvS) ? ' · scherm aan' : ' · uit')
+  html += '<h4>Televisie</h4><div class="box houseRooms"><div class="row houseRow">' + button('housepick:tv', 'Televisie koppelen, nu: ' + (tvId ? houseName(tvId) : 'niet gekoppeld'), `<span class="left"><b>Televisie</b><small class="${tvGone ? 'bad' : ''}">${tvSub}</small></span>${icon('arrow')}`, 'housePick', ui.busy ? 'disabled' : '') + '</div></div>'
+  html += '<small>De tv wordt alleen uitgelezen: staat hij aan, dan zie je een tv-gloed in de woonkamer. Het woonkamerraam blijft de lamp bedienen.</small>'
   html += '<small>Tik op een raam van de woning op Thuis om het licht in die ruimte aan of uit te zetten. Schakelaars verschijnen hier alleen als ze in Home Assistant een lampicoon hebben.</small>'
   return frame('', topbar('Ruimtes koppelen'), html, 'more')
 }
 function housePickSheet(room) {
+  if (room === 'tv') return houseTvSheet()
   const name = HOUSE_ROOMS.find(([k]) => k === room)?.[1] || 'Ruimte'
   const cfg = ui.houseCfg, map = S.house?.mapping || {}, q = (ui.houseQuery || '').trim().toLowerCase()
   let h = `<header><h3>${safe(name)}</h3>${button('close', 'Sluiten', icon('close'))}</header>`

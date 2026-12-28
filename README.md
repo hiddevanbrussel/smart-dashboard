@@ -39,6 +39,7 @@ Een tweede woning op de mobiele Thuis met vijf ruimtes (woonkamer, keuken, slaap
 - Aanzetten: zet `HOME_VARIANT=pro` in je `.env` (alleen precies `pro` werkt) en maak de container opnieuw aan (`docker compose up -d`, of bij `docker run` met `--env-file .env` de container verwijderen en opnieuw starten).
 - Uitzetten: maak de waarde leeg of haal de regel weg. Je koppelingen blijven bewaard voor later.
 - Koppelen: Meer → Ruimtes koppelen. Kies per ruimte een lamp of lichtgroep, of een schakelaar die in Home Assistant een lampicoon heeft. Daar kun je ook terug naar de klassieke woning.
+- Televisie (optioneel): koppel je tv onder Ruimtes koppelen. Staat hij aan, dan zie je tv-licht in de woonkamer. De tv wordt alleen uitgelezen, nooit bediend.
 
 ## Installeren op Unraid
 

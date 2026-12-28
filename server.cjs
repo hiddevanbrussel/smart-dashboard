@@ -104,6 +104,7 @@ function houseService() {
     load: () => ({ ...houseData().mapping }),
     save: map => { houseData().mapping = map; store.save(); changed(); return { ...map } },
     allowedLights: () => ha.connected ? house.allowedFromStates(ha.states, ha.hiddenEntities) : [],
+    allowedTVs: () => ha.connected ? house.allowedTVsFromStates(ha.states, ha.hiddenEntities) : [],
     read: id => ha.states.get(id) || null,
     call: (domain, service, data) => {
       if (!ha.connected) throw httpError(503, 'Home Assistant is niet verbonden')
@@ -201,7 +202,8 @@ async function api(req, res, url) {
   if (route === 'GET /api/house/settings') {
     const out = await houseService().settings()
     const names = out.choices.map(id => { const x = ha.states.get(id); return { id, name: x?.attributes?.friendly_name || id, area: ha.areaName(id) || '', state: x?.state || 'missing' } })
-    return send(res, 200, { mapping: out.mapping, choices: names, style: houseData().style })
+    const tvs = out.tvChoices.map(id => { const x = ha.states.get(id); return { id, name: x?.attributes?.friendly_name || id, area: ha.areaName(id) || '', state: x?.state || 'missing' } })
+    return send(res, 200, { mapping: out.mapping, choices: names, tvChoices: tvs, style: houseData().style })
   }
   if (route === 'GET /api/ha/entities') return send(res, 200, ha.pickable())
   if (route === 'GET /api/agenda') {

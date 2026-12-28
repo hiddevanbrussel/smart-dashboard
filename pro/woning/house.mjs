@@ -30,6 +30,7 @@ function mountProWeather(canvas, options={}) {
   const g=c.createLinearGradient(0,y,0,end)
   colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
  }
+ const drawTV=createTV()
  let t=0,last=0,frame,depth=0,flash=0,nextBolt=3,bolt=[],gust=0,dead=false
  const particles=[],sprays=[],rings=[]
  function strike(x=rand()<.5?55+rand()*50:350+rand()*60){
@@ -228,6 +229,7 @@ function mountProWeather(canvas, options={}) {
   c.save();c.beginPath();for(const [x,y] of [...roof,[341,365],[107.5,365]])c.lineTo(x,y)
   c.clip();c.drawImage(img,0,-170,W,W*4/3);c.restore()
   drawWindows(c,cfg.levels,day)
+  if(cfg.tv)drawTV(c,dt,cfg.levels?.living||0,day,media.matches)
   if(mode==='fog')fog(L,true)
   if(rain){
    c.fillStyle=gradient(365,404,day?'#718495':'#43335c',day?'#595b73':'#21172f');c.fillRect(0,365,W,39)
@@ -275,7 +277,7 @@ function mountProWeather(canvas, options={}) {
   if(dead)return
   const still=cfg.paused||media.matches||document.hidden
   if(still||!last||now-last>=1000/32){draw(still||!last?0:Math.min(.066,(now-last)/1000));last=now}
-  if(!still&&cfg.mode!=='clear')frame=requestAnimationFrame(tick)
+  if(!still&&(cfg.mode!=='clear'||cfg.tv))frame=requestAnimationFrame(tick)
  }
  function restart(){cancelAnimationFrame(frame);last=0;tick(performance.now())}
  function set(p){
@@ -331,6 +333,69 @@ function mountHouse(el,options){
   for(const [id,b] of buttons){b.disabled=disabled.includes(id);b.setAttribute('aria-pressed',String(levels[id]>0))}
   weather.set({levels})
  },destroy(){buttons.forEach(([,b])=>b.remove());canvas.removeEventListener('click',react);weather.destroy()}}
+}
+
+// Simulated bounced light. This never accesses video or changes a lamp.
+// Each shot has its own exposure, duration, white balance and transition.
+// Smooth, non-periodic variation within shots keeps the light from pulsing.
+function createTV(){
+ const shots=[
+ [174,205,238,.64],[185,201,218,.36],[203,214,229,.74],
+ [225,198,171,.47],[140,176,217,.29],[178,196,219,.54],
+ [201,212,223,.46],[157,185,223,.70],[237,214,185,.56]
+ ]
+ let seed=78143
+ function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ let from=shots[0],to=from,cut=1.85,at=0,fade=.3,age=0
+ const ease=x=>x*x*(3-2*x)
+ const noise=x=>{
+  const hash=n=>{const z=Math.sin(n*51.19+7.13)*15371.5;return z-Math.floor(z)-.5}
+  const k=Math.floor(x)
+  return hash(k)*(1-ease(x-k))+hash(k+1)*ease(x-k)
+ }
+ return function drawTV(c,dt,level,day,still){
+  age+=dt
+  if(age>=cut){
+   from=to;at=age
+   const choices=shots.filter(s=>s!==from)
+   to=choices[Math.floor(random()*choices.length)]
+   fade=.24+.48*random()
+   cut=age+1.4+3.9*random()**1.7
+  }
+  const t=still?0:age
+  const p=still?shots[0]:from.map((v,i)=>v+(to[i]-v)*ease(Math.min(1,(age-at)/fade)))
+
+  const light=Math.min(1,Math.max(0,level/100))
+  // Compensate for the amber wall only when the room lamp is on.
+  const rgb=p.slice(0,3).map((v,k)=>Math.round(Math.max(0,Math.min(255,v+[-64,-19,32][k]*light)))).join(',')
+  const gain=(p[3]+.15*noise(t*1.9)+.064*noise(t*4.1)+.09*noise(t*.65))*(day?.53+.29*light:1)*(1+.23*light)
+  const y=115+noise(t*.83)*14
+  c.save()
+  c.translate(0,-170);c.scale(440/1086,440/1086);c.translate(647,1109)
+  c.beginPath();c.rect(1,1,178,195);c.clip()
+  function pool(x,y,w,h,strength){
+   c.save();c.translate(x,y);c.scale(w,h)
+   const g=c.createRadialGradient(0,0,0,0,0,1)
+   g.addColorStop(0,'rgba('+rgb+',1)');g.addColorStop(.52,'rgba('+rgb+',.47)');g.addColorStop(1,'rgba('+rgb+',0)')
+   c.globalAlpha=Math.min(1,gain*strength);c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+  }
+  // Diffuse light on the wall behind the silhouettes.
+  c.save()
+  c.clip(new Path2D('M0 0H180V197H0Z M0 141H69Q80 141 80 152Q88 152 88 159V197H0Z M97 197V101H80L87 75H110L118 101H101V197Z'),'evenodd')
+  pool(195,y,249-61*light,183-19*light,1.02)
+  pool(170,y+8,78+15*light,94,.35+.26*light)
+  c.restore()
+  // Fabric, floor and the edge of the lampshade pick up less light.
+  c.globalCompositeOperation=light>.5?'source-over':'screen'
+  pool(144,198,146,29,.39+.26*light)
+  c.save()
+  c.clip(new Path2D('M0 141H69Q80 141 80 152Q88 152 88 159V197H0Z'))
+  pool(99,145,98,41,.52+.19*light)
+  c.restore()
+  c.globalAlpha=.52*gain;c.strokeStyle='rgb('+rgb+')';c.lineWidth=2
+  c.stroke(new Path2D('M111 77L117 100H106 M66 142Q79 141 79 152Q87 152 87 160V175'))
+  c.restore()
+ }
 }
 
 export {mountHouse,rooms}

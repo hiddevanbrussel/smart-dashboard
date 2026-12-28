@@ -1,7 +1,7 @@
 'use strict'
 // Woning Pro: losse tests van lib/house.cjs (variant, toegang, koppelingen, opdrachten), overgenomen uit het pakket (test.mjs).
 const assert = require('node:assert/strict')
-const { homeFeatures, createHouseService, allowedFromStates, houseStates } = require('../lib/house.cjs')
+const { homeFeatures, createHouseService, allowedFromStates, allowedTVsFromStates, houseStates } = require('../lib/house.cjs')
 ;(async () => {
   let map = {}, access = 0
   const calls = []
@@ -32,5 +32,17 @@ const { homeFeatures, createHouseService, allowedFromStates, houseStates } = req
   // Status: alleen gekoppelde entiteiten, alleen aan/uit en helderheid; ontbrekend = missing.
   st.get('light.x').attributes = { brightness: 153, friendly_name: 'Geheim', rgb_color: [1, 2, 3] }
   assert.deepEqual(houseStates(st, { living: 'light.x', bed: 'light.gone', bath: '' }), { 'light.x': { state: 'on', attributes: { brightness: 153 } }, 'light.gone': { state: 'missing', attributes: {} } })
+  // Televisie: alleen toegestane tv's, nooit te schakelen, loskoppelen kan.
+  const tv = createHouseService({ load: () => map, save: v => (map = v), allowedLights: () => ['light.a'], allowedTVs: () => ['media_player.tv'], read: () => ({ state: 'on' }), call: (...a) => calls.push(a) })
+  await assert.rejects(tv.configure({ tv: 'media_player.speaker' }))
+  await assert.rejects(tv.configure({ tv: 'light.a' }))
+  await tv.configure({ living: 'light.a', tv: 'media_player.tv' })
+  assert.equal(map.tv, 'media_player.tv')
+  await assert.rejects(tv.change('tv', true))
+  assert.deepEqual((await tv.settings()).tvChoices, ['media_player.tv'])
+  await tv.configure({ living: 'light.a' })
+  assert.equal('tv' in map, false)
+  const ms = new Map([['media_player.tv_woonkamer', {}], ['media_player.keuken', {}], ['media_player.lg', { device_class: 'tv' }], ['media_player.hidden_tv', {}], ['media_player.tv_speaker', { friendly_name: 'Tv Speaker' }]].map(([id, a]) => [id, { entity_id: id, state: 'on', attributes: a }]))
+  assert.deepEqual(allowedTVsFromStates(ms, new Set(['media_player.hidden_tv'])), ['media_player.lg', 'media_player.tv_woonkamer'])
   console.log('OK woning: variant, toegang, koppelingen, opdrachten, toegestane lampen, status')
 })().catch(e => { console.error(e); process.exit(1) })

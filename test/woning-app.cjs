@@ -122,6 +122,24 @@ const simSet = q => fetch('http://127.0.0.1:18123/sim/set?' + q)
       ok('externe wijziging zichtbaar (Woonkamer aan)', await p.evaluate(() => document.querySelector('.zone[data-room="Woonkamer"]').getAttribute('aria-pressed') === 'true'))
       await simSet('e=light.eettafel&s=off'); await p.waitForTimeout(1500)
       ok('externe wijziging zichtbaar (Woonkamer uit)', await p.evaluate(() => document.querySelector('.zone[data-room="Woonkamer"]').getAttribute('aria-pressed') === 'false'))
+      // Televisie: alleen uitlezen, gloed volgt de status.
+      const tvc = (await (await fetch(URL + 'api/house/settings')).json()).tvChoices.map(c => c.id)
+      ok('tv-keuze: alleen televisies', tvc.includes('media_player.tv_woonkamer') && !tvc.some(id => /keuken$|speaker/.test(id)))
+      ok('onbekende tv geweigerd → 400', (await post('/api/house/configure', { mapping: { ...(await (await fetch(URL + 'api/house/settings')).json()).mapping, tv: 'media_player.keuken' } })).status === 400)
+      await p.evaluate(() => go('houseset')); await p.waitForTimeout(400)
+      await p.click('[data-action="housepick:tv"]'); await p.waitForTimeout(300)
+      await p.click('[data-action="houseset:tv:media_player.tv_woonkamer"]'); await p.waitForTimeout(700)
+      const m2 = (await (await fetch(URL + 'api/house/settings')).json()).mapping
+      ok('tv gekoppeld, lampen behouden', m2.tv === 'media_player.tv_woonkamer' && m2.living === 'light.eettafel')
+      ok('tv schakelen kan niet → 400', (await post('/api/house/change', { room: 'tv', on: true })).status === 400)
+      await p.evaluate(() => go('home')); await p.waitForTimeout(600)
+      await p.evaluate(() => { const set = hp.scene.set; window.tvLog = []; hp.scene.set = o => { if ('tv' in o) tvLog.push(o.tv); return set(o) } })
+      for (const [st, want] of [['on', true], ['playing', true], ['idle', true], ['standby', false], ['off', false], ['unavailable', false]]) {
+        await simSet('e=media_player.tv_woonkamer&s=' + st); await p.waitForTimeout(1200)
+        ok(`tv ${st} → gloed ${want ? 'aan' : 'uit'}`, await p.evaluate(() => tvLog.at(-1)) === want)
+      }
+      await simSet('e=media_player.tv_woonkamer&s=on'); await p.waitForTimeout(1200)
+      ok('woonkamerraam bedient nog steeds de lamp', await p.evaluate(() => !document.querySelector('.zone[data-room="Woonkamer"]').disabled))
       // Ontbrekende entiteit.
       await simSet('e=light.kookeiland&s=gone'); await p.waitForTimeout(1500)
       ok('verdwenen lamp: raam uitgeschakeld', await p.evaluate(() => document.querySelector('.zone[data-room="Keuken"]').disabled))

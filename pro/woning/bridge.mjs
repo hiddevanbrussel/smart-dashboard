@@ -18,6 +18,7 @@ export function connectHouse({mountHouse,element,features,api,watch,mapping,onEr
    levels[id]=e?.state==='on'?(Number.isFinite(brightness)?Math.max(1,brightness*100/255):100):0
   }
   scene.update(levels,disabled)
+  scene.set({tv:!!mapping.tv&&['on','playing','paused','idle','buffering'].includes(latest[mapping.tv]?.state)})
  }
  paint()
  const unwatch=watch(states=>{if(!dead){latest=states;paint()}})
