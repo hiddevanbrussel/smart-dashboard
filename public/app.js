@@ -2697,7 +2697,14 @@ ${button('navcancel', 'Annuleren', 'Annuleren', 'link navCancel')}`
 function teamSetPage() {
   const all = S.ha.teams || [], hid = new Set(S.settings.teamsHidden || [])
   let html = title('Wedstrijden', 'Wedstrijden uit TeamTracker in Home Assistant. De kaart verschijnt bij Favorieten op Thuis zolang er een wedstrijd is.')
-  html += all.length ? '<h4>Clubs</h4><div class="box">' + all.map(t => { const on = !hid.has(t.id); return `<div class="row"><b class="left">${teamDot(t.team)} ${safe(t.team.name)}<small>${safe([t.league, t.id].filter(Boolean).join(' · '))}</small></b><button role="switch" class="switch" aria-label="${safe(t.team.name + (t.league ? ' ' + t.league : ''))} volgen" aria-checked="${on}" data-action="teamfollow:${safe(t.id)}" ${ui.busy ? 'disabled' : ''}><i></i></button></div>` }).join('') + '</div>'
+  // Per sensor: clubkleur (of initialen), naam, competitie en de huidige of laatste wedstrijd.
+  const match = t => {
+    if (t.phase === 'off' || !t.opp?.name || t.opp.name === '?') return 'Geen wedstrijd gepland'
+    const vs = (t.away ? 'uit bij ' : 'thuis tegen ') + t.opp.name, score = (t.us ?? 0) + '–' + (t.them ?? 0)
+    const first = t.phase === 'pre' ? teamStatus(t).replace(/^Aftrap /, '') : t.phase === 'live' ? score + ' (' + teamStatus(t) + ')' : score
+    return `<b class="nw">${safe(first.charAt(0).toUpperCase() + first.slice(1))}</b> ${safe(vs)}`
+  }
+  html += all.length ? '<h4>Clubs</h4><div class="box teamSet">' + all.map(t => { const on = !hid.has(t.id); return `<div class="row"><span class="teamBadge" style="--c:${t.team.colors[0] || '#d9d4de'};--c2:${t.team.colors[1] || t.team.colors[0] || '#c9c2cf'}" aria-hidden="true">${t.team.colors.length ? '' : safe(t.team.abbr.slice(0, 3))}</span><div class="teamInfo"><b>${safe(t.team.name)}</b><small>${safe(t.league || 'Competitie onbekend')}</small><small class="teamNext">${match(t)}</small></div><button role="switch" class="switch" aria-label="${safe(t.team.name + (t.league ? ', ' + t.league : ''))} volgen" aria-checked="${on}" data-action="teamfollow:${safe(t.id)}" ${ui.busy ? 'disabled' : ''}><i></i></button></div>` }).join('') + '</div>'
     : '<p class="notice">Geen TeamTracker-sensoren gevonden in Home Assistant.</p>'
   return frame('', topbar('Wedstrijden'), html, 'more')
 }

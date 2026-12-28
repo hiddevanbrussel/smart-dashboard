@@ -1161,7 +1161,15 @@ const EN = {
 "\u0001 van \u0001 clubs gevolgd": "\u0001 of \u0001 clubs followed",
 "\u0001 volgen": "Follow \u0001",
 "Ongeldige clubkeuze": "Invalid club choice",
-"Vriendschappelijk": "Friendly"
+"Vriendschappelijk": "Friendly",
+"Geen wedstrijd gepland": "No match scheduled",
+"Uit bij \u0001": "Away at \u0001",
+"Thuis tegen \u0001": "Home vs \u0001",
+"Competitie onbekend": "Competition unknown",
+"\u0001, \u0001 volgen": "Follow \u0001, \u0001",
+"morgen \u0001": "tomorrow \u0001",
+"uit bij \u0001": "away at \u0001",
+"thuis tegen \u0001": "home vs \u0001"
 }
 let trDom = () => {}
 const tr = (() => {
