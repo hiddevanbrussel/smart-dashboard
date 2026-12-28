@@ -1115,9 +1115,9 @@ function mCard(it, dis) {
   return button('mplay:' + it.uri, 'Afspelen: ' + it.name, mCover(it.img, 'mPl') + `<b>${safe(it.name)}</b>${it.sub ? `<small>${safe(it.sub)}</small>` : ''}`, 'mCard', dis)
 }
 const M_TYPE = { track: 'Nummer', album: 'Album', playlist: 'Afspeellijst', artist: 'Artiest', radio: 'Radio', podcast: 'Podcast', audiobook: 'Luisterboek' }
-function mTopCard(it, label, big, dis) {
+function mTopCard(it, label, size, dis) {
   const inner = `<span class="mtImg"${it.img ? ` style="--img:url('${safe(it.img)}')"` : ''}></span><span class="mtText">${label ? `<em>${safe(label)}</em>` : ''}<small>${M_TYPE[it.type] || ''}</small><b>${safe(it.name)}</b>${it.sub ? `<span class="mtSub">${safe(it.sub)}</span>` : ''}</span>`
-  const cls = 'mTopCard' + (big ? ' big' : '')
+  const cls = 'mTopCard' + (size ? ' ' + size : '')
   return mOpens(it) ? button('mopen:' + it.uri, 'Openen: ' + it.name + (it.sub ? ', ' + it.sub : ''), inner, cls) : button('mplay:' + it.uri, 'Afspelen: ' + it.name, inner, cls, dis)
 }
 const mState = (c, what) => c.data ? '' : c.err ? `<p class="mNote" role="alert">${safe(c.err)}</p>` : `<p class="mNote" role="status">${what} laden…</p>`
@@ -1147,15 +1147,16 @@ function musicPage() {
     if (ui.music.tab === 'foryou') {
       // Rijen zoals gekozen in Meer → Muziek; standaard Recent afgespeeld en Afspeellijsten.
       const keys = musicRowKeys(), names = musicRows()
-      // Topkeuzes voor jou (zoals Music Assistant): het eerste item van elke rij, met de rij als label. Bij een oneven aantal is de eerste groot.
+      // Topkeuzes voor jou (zoals Music Assistant): het eerste item van elke rij, met de rij als label. De eerste groot, de rest
+      // klein in kolommen van twee ernaast; de rij schuift opzij zoals de andere kaartrijen.
       const picks = []
       for (const key of keys) {
         const c = ui.music.cache['row:' + key], it = c?.data?.items?.[0]
         if (!it || picks.some(p => p.it.uri === it.uri)) continue
         picks.push({ it, label: names?.find(r => r.key === key)?.name || (key === 'sage:recent' ? 'Recent afgespeeld' : key === 'sage:playlists' ? 'Afspeellijsten' : '') })
-        if (picks.length === 5) break
+        if (picks.length === 7) break
       }
-      if (picks.length >= 2) html += '<h3 class="mH">Topkeuzes voor jou</h3><div class="mTop">' + picks.map((p, i) => mTopCard(p.it, p.label, i === 0 && picks.length % 2 === 1, dis)).join('') + '</div>'
+      if (picks.length >= 2) html += '<h3 class="mH">Topkeuzes voor jou</h3><div class="mTop">' + picks.map((p, i) => mTopCard(p.it, p.label, i === 0 ? 'big' : i === picks.length - 1 && i % 2 === 1 ? 'tall' : '', dis)).join('') + '</div>'
       for (const key of keys) {
         const c = mFetch('row:' + key, '/api/music/row?key=' + encodeURIComponent(key))
         const title = names?.find(r => r.key === key)?.name || (key === 'sage:recent' ? 'Recent afgespeeld' : key === 'sage:playlists' ? 'Afspeellijsten' : '')
