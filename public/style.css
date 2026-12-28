@@ -1120,8 +1120,6 @@ body:not(.dark) .sourcePick{background:color-mix(in srgb,var(--brandDeep) 10%,tr
 .front .land.pro>p button,.front .land.pro>p a{pointer-events:auto}
 .front .land .proBox .zone{z-index:3;-webkit-tap-highlight-color:transparent}
 .front .land .proBox .zone:disabled{pointer-events:none}
-.houseRow{gap:12px}.houseRow .housePick{flex:1;display:flex;align-items:center;gap:8px;min-height:52px;text-align:left;background:none;border:0;color:inherit;padding:0;font:inherit}
-.houseRow .housePick .left{flex:1;display:flex;flex-direction:column;gap:2px}.houseRow small.bad{color:var(--bad,#d0473a)}
 .front .land::after{z-index:1}
 .front .land .sky,.front .land .fx,.front .skybutton{display:none}
 .front .dock{margin-top:calc(-100cqw * 17 / 440)}
@@ -2302,3 +2300,14 @@ body:not(.dark) .mBig{background:#f2eef7}
 .lightTile.camera.large .camCap{justify-content:flex-start}
 .camCtl .camStage{align-self:stretch}
 .camCtl .camAct,.camCtl .camAct:focus,.camCtl .camAct:hover{color:inherit!important}
+
+/* Woning-instellingen */
+.hpList{padding-top:0;padding-bottom:0}
+.hpRow{display:flex;align-items:center;gap:3cqw;border-bottom:1px solid var(--line,rgba(127,127,127,.18))}
+.hpRow:last-child{border-bottom:0}
+.hpRow>.choice{flex:1;min-width:0;margin:0;background:none;box-shadow:none;padding-left:0}
+.hpRow>.switch{flex:none}
+.hpRow small{display:block;font-weight:400;opacity:.7;margin-top:.6cqw}
+.hpRow small.bad{color:var(--bad,#d0473a);opacity:1}
+h4 .hpCount{display:inline;font-weight:400;opacity:.6;margin-left:2cqw;font-size:.85em}
+.hpStatic{display:flex;align-items:center;cursor:default}

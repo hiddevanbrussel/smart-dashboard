@@ -899,7 +899,7 @@ function syncHouse() {
 const houseName = id => [...(ui.houseCfg?.choices || []), ...(ui.houseCfg?.tvChoices || [])].find(c => c.id === id)?.name || S.ha.lights.find(l => l.id === id)?.name || id
 function houseSummary() {
   const n = HOUSE_ROOMS.filter(([k]) => S.house?.mapping?.[k]).length
-  return S.house?.style === 'classic' ? 'Klassieke woning' : n + ' van 5 ruimtes gekoppeld'
+  return S.house?.style === 'classic' ? 'Standaard woning' : 'Woning Pro · ' + n + ' van 5 ruimtes gekoppeld'
 }
 function houseLoad() {
   houseApi.settings().then(r => { ui.houseCfg = r; render() }).catch(e => { ui.houseCfg = { error: e.message, choices: [], mapping: S.house?.mapping || {} }; render() })
@@ -925,26 +925,33 @@ function houseToggle(room) {
   render()
   houseApi.change(room, s !== 'on').catch(e => { if (e.message !== 'Aanmelden vereist') toast(e.message, 'error') }).finally(() => { ui.housePending = ''; render() })
 }
+const HOUSE_ICON = { living: 'home', kitchen: 'flame', bed: 'moon', office: 'work', bath: 'drop' }
+const TV_ICON = '<span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg></span>'
+// Eén rij: tik op de tekst = kiezen, rechts een schakelaar (als er iets te schakelen valt) of een pijl.
+function houseRow(action, label, iconHtml, name, sub, bad, sw) {
+  return `<div class="hpRow">${button(action, label, `${iconHtml}<div>${safe(name)}<small class="${bad ? 'bad' : ''}">${sub}</small></div>${sw ? '' : icon('arrow')}`, 'choice', ui.busy ? 'disabled' : '')}${sw}</div>`
+}
 function houseSetPage() {
   const cfg = ui.houseCfg, map = S.house?.mapping || {}, st = S.house?.states || {}
-  const classic = S.house?.style === 'classic'
-  let html = title('Woning', 'Kies je woning en koppel per ruimte een lamp, lichtgroep of schakelaar.')
-  html += `<div class="seg" role="group" aria-label="Woning op Thuis">${[['pro', 'Vijf ruimtes'], ['classic', 'Klassiek']].map(([k, l]) => button('housestyle:' + k, 'Woning ' + l.toLowerCase(), l, '', 'aria-pressed="' + ((k === 'classic') === classic) + '"' + (ui.busy ? ' disabled' : ''))).join('')}</div>`
+  const pro = S.house?.style !== 'classic'
+  const n = HOUSE_ROOMS.filter(([k]) => map[k]).length
+  let html = title('Woning', 'Kies welke woning je op Thuis ziet.')
+  html += `<div class="box hpList"><div class="hpRow"><div class="choice hpStatic">${icon('home')}<div>Woning Pro<small>${pro ? 'Aan · vijf ruimtes, licht per raam' : 'Uit · standaard woning'}</small></div></div><button role="switch" class="switch" aria-label="Woning Pro" aria-checked="${pro}" data-action="housestyle:${pro ? 'classic' : 'pro'}" ${ui.busy ? 'disabled' : ''}></button></div></div>`
   if (!S.ha.connected) html += '<p class="warn">Home Assistant niet verbonden.</p>'
   if (cfg?.error) html += `<p class="warn" role="alert">${safe(cfg.error)}</p>`
-  html += '<h4>Ruimtes koppelen</h4><div class="box houseRooms">' + HOUSE_ROOMS.map(([k, name]) => {
+  if (!pro) return frame('', topbar('Woning'), html + '<p class="notice">Zet Woning Pro aan om per ruimte een lamp te koppelen. Eerdere koppelingen blijven bewaard.</p>', 'more')
+  html += `<h4>Ruimtes <small class="hpCount">${n} van 5 gekoppeld</small></h4><div class="box hpList">` + HOUSE_ROOMS.map(([k, name]) => {
     const id = map[k], s = st[id]?.state, ok = s === 'on' || s === 'off', busy = ui.housePending === k
     const sub = !id ? 'Niet gekoppeld' : safe(houseName(id)) + (ok ? '' : ' · niet beschikbaar')
     const sw = id && ok ? `<button role="switch" class="switch" aria-label="${safe(name)} licht" aria-checked="${s === 'on'}" data-action="houseroom:${k}" ${busy || ui.busy ? 'disabled' : ''}></button>` : ''
-    return `<div class="row houseRow">${button('housepick:' + k, name + ' koppelen, nu: ' + (id ? houseName(id) : 'niet gekoppeld'), `<span class="left"><b>${safe(name)}</b><small class="${id && !ok ? 'bad' : ''}">${sub}</small></span>${icon('arrow')}`, 'housePick', ui.busy ? 'disabled' : '')}${sw}</div>`
+    return houseRow('housepick:' + k, name + ' koppelen, nu: ' + (id ? houseName(id) : 'niet gekoppeld'), icon(HOUSE_ICON[k]), name, sub, id && !ok, sw)
   }).join('') + '</div>'
   // Televisie: alleen uitlezen. Aan = zachte tv-gloed in het woonkamerraam; er gaat nooit een opdracht naar de tv.
   const tvId = map.tv, tvS = st[tvId]?.state, tvGone = tvId && (!tvS || tvS === 'missing' || tvS === 'unavailable')
-  const tvSub = !tvId ? 'Niet gekoppeld' : safe(houseName(tvId)) + (tvGone ? ' · niet beschikbaar' : TV_ON.includes(tvS) ? ' · scherm aan' : ' · uit')
-  html += '<h4>Televisie</h4><div class="box houseRooms"><div class="row houseRow">' + button('housepick:tv', 'Televisie koppelen, nu: ' + (tvId ? houseName(tvId) : 'niet gekoppeld'), `<span class="left"><b>Televisie</b><small class="${tvGone ? 'bad' : ''}">${tvSub}</small></span>${icon('arrow')}`, 'housePick', ui.busy ? 'disabled' : '') + '</div></div>'
-  html += '<small>De tv wordt alleen uitgelezen: staat hij aan, dan zie je een tv-gloed in de woonkamer. Het woonkamerraam blijft de lamp bedienen.</small>'
-  html += '<small>Tik op een raam van de woning op Thuis om het licht in die ruimte aan of uit te zetten. Schakelaars verschijnen hier alleen als ze in Home Assistant een lampicoon hebben.</small>'
-  return frame('', topbar('Ruimtes koppelen'), html, 'more')
+  const tvSub = !tvId ? 'Niet gekoppeld · optioneel' : safe(houseName(tvId)) + (tvGone ? ' · niet beschikbaar' : TV_ON.includes(tvS) ? ' · scherm aan' : ' · uit')
+  html += '<h4>Televisie</h4><div class="box hpList">' + houseRow('housepick:tv', 'Televisie koppelen, nu: ' + (tvId ? houseName(tvId) : 'niet gekoppeld'), TV_ICON, 'Woonkamer-tv', tvSub, tvGone, '') + '</div>'
+  html += '<p class="notice">De tv wordt alleen uitgelezen voor het tv-licht in de woonkamer. Schakelaars verschijnen alleen als ze in Home Assistant een lampicoon hebben.</p>'
+  return frame('', topbar('Woning'), html, 'more')
 }
 function housePickSheet(room) {
   if (room === 'tv') return houseTvSheet()
@@ -3085,7 +3092,7 @@ function morePage() {
     line('go:connections', 'link', 'Verbindingen', 'Home Assistant: ' + safe(st(S.ha)) + ' · Valetudo: ' + safe(st(S.robot))) +
     line('go:rooms', 'map', 'Kamers en kaart', segments().length + ' kamers op de kaart van Valetudo') +
     line('go:sensors', 'thermo', 'Startscherm', sensors + ' van 4 waarden ingesteld') +
-    (S.features?.proHouse === true ? line('go:houseset', 'home', 'Ruimtes koppelen', houseSummary()) : '') +
+    (S.features?.proHouse === true ? line('go:houseset', 'home', 'Woning', houseSummary()) : '') +
     line('go:lampset', 'bulb', 'Kamers en apparaten', 'Kies wat je onder Apparaten ziet') +
     '<h4>Gezin</h4>' + line('go:agenda', 'calendar', 'Agenda', agConfigs().length ? safe(agTodayText()) : 'Nog geen agenda\'s gekoppeld') + line('go:agendaset', 'settings', 'Agenda\'s koppelen', agConfigs().length + ' gekoppeld') +
     (hasRobot() ? '<h4>Stofzuiger</h4>' + line('go:timers', 'clock', 'Timers', S.timers.filter(t => t.enabled).length + ' actief') + line('go:events', 'bell', 'Meldingen', unread ? unread + ' nieuw' : 'Alles gelezen') + line('go:stats', 'chart', 'Statistieken') + line('go:care', 'wrench', 'Onderhoud en software') : '')
