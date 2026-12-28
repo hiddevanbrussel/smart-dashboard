@@ -9,6 +9,7 @@ WORKDIR /app
 COPY package.json server.cjs ./
 COPY lib ./lib
 COPY public ./public
+COPY pro ./pro
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME /data

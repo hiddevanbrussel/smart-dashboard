@@ -1,12 +1,6 @@
-# Geheimen en lokale gegevens: nooit publiceren
-.env
-.env.*
-!.env.example
 data/
 data-sim/
-
-# Afhankelijkheden en rommel
+.env
 node_modules/
-*.log
-.DS_Store
-Thumbs.db
+data-woning/
+test/out/

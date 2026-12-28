@@ -1,0 +1,5 @@
+.pro-house{position:relative;width:100%;aspect-ratio:440/404;isolation:isolate;overflow:hidden}
+.pro-house canvas{position:absolute;inset:0;width:100%;height:100%}
+.pro-house .zone{position:absolute;transform:translate(-50%,-50%);padding:0;width:11%;height:11%;min-height:0;border:none;background:transparent;border-radius:12px;cursor:pointer}
+.pro-house .zone:active,.pro-house .zone:focus-visible{background:#ffffff33;outline:2px solid #ffc883}
+.pro-house .zone:disabled{cursor:default}

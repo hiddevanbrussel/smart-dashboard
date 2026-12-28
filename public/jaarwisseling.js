@@ -11,6 +11,17 @@ function newYearPhase(date){
  if(m===0 && d===1)return {stage:s<300?'finale':s<3600?'fade':'greeting',delay:s<300?.8:2+(s-300)/300,label:'Gelukkig '+year+'!'}
  return {stage:'off',label:''}
 }
+// Dakmasker: klassieke woning of Woning Pro (nok 63 px hoger, gevels 107–341). Pro herkend aan .land.pro.
+function yearRoof(el){
+ const pro=!!el.closest('.pro')
+ const roofY=x=>!pro?(x<107||x>342?400:x<187?286-(x-107)*83/80:x<=262?203:203+(x-262)*83/80):(x<107||x>341?400:x<187?220-(x-107.5)*80.5/79.5:x<=262?139.5:139.5+(x-262)*82.5/79)
+ return {pro,roofY,clip(c){
+  c.beginPath();c.moveTo(0,123);c.lineTo(440,123);c.lineTo(440,288)
+  if(pro){c.lineTo(341,288);c.lineTo(341,222);c.lineTo(262,139.5);c.lineTo(187,139.5);c.lineTo(107.5,220);c.lineTo(107.5,297)}
+  else{c.lineTo(342,286);c.lineTo(262,203);c.lineTo(187,203);c.lineTo(107,286)}
+  c.lineTo(0,297);c.closePath();c.clip()
+ },lift(x,y){return pro&&x>100&&x<348?Math.min(y,roofY(x)-16):y}}
+}
 function mountYear(canvas,label,clock=()=>new Date()){
  const c=canvas.getContext('2d'),motion=matchMedia('(prefers-reduced-motion: reduce)')
  const W=440,H=404
@@ -18,6 +29,7 @@ function mountYear(canvas,label,clock=()=>new Date()){
  let frame,last=0,stage='',side=0,bursts=[],next=0,active=false
  const colors=['#ffda88','#ff98b7','#ddbeff','#fff1bd']
  function add(x,y,t,r){
+  y=yearRoof(canvas).lift(x,y)
   const color=colors[side++%4]
   const rays=Array.from({length:34},(_,i)=>[i*Math.PI/17+Math.random()*.09,.5+Math.random()*.52])
   bursts.push({x,y,t,r,color,rays})
@@ -27,7 +39,7 @@ function mountYear(canvas,label,clock=()=>new Date()){
   c.clearRect(0,0,W,H)
   c.save()
   // Keep the roof, hills, controls and bin clear.
-  c.beginPath();c.moveTo(0,123);c.lineTo(440,123);c.lineTo(440,288);c.lineTo(342,286);c.lineTo(262,203);c.lineTo(187,203);c.lineTo(107,286);c.lineTo(0,297);c.closePath();c.clip()
+  yearRoof(canvas).clip(c)
   bursts=bursts.filter(b=>t-b.t<2.5)
   for(const {x,y,t:start,r,color,rays} of bursts){
    const a=t-start
@@ -83,7 +95,8 @@ function mountYear(canvas,label,clock=()=>new Date()){
  function tap(e){
   if(!active||motion.matches)return
   const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height
-  if(y>126&&y<272&&(x<110||x>340||y<190))add(x,y,performance.now()/1000,46)
+  const R=yearRoof(canvas)
+  if(y>126&&y<272&&(x<110||x>340||y<R.roofY(x)-12))add(x,y,performance.now()/1000,46)
  }
  canvas.addEventListener('click',tap)
  document.addEventListener('visibilitychange',update);motion.addListener(reset)

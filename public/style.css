@@ -1114,6 +1114,14 @@ body:not(.dark) .sourcePick{background:color-mix(in srgb,var(--brandDeep) 10%,tr
 @media(max-width:540px){.front .land{--wxExt:env(safe-area-inset-top);padding-top:max(7cqw,calc(env(safe-area-inset-top) + 4cqw))}}
 .front .land .wxCanvas{position:absolute;left:0;bottom:0;width:100%;height:auto;aspect-ratio:440/404;display:block;z-index:0}
 .front .land>header,.front .land>h1,.front .land>p{position:relative;z-index:2}
+/* Woning Pro: één container voor canvas en raamknoppen (house.css doet de rest). Titel laat tikken door, behalve echte knoppen. */
+.front .land .proBox{position:absolute;left:0;bottom:0;width:100%;height:auto;aspect-ratio:440/404;z-index:0}
+.front .land.pro>h1,.front .land.pro>p{pointer-events:none}
+.front .land.pro>p button,.front .land.pro>p a{pointer-events:auto}
+.front .land .proBox .zone{z-index:3;-webkit-tap-highlight-color:transparent}
+.front .land .proBox .zone:disabled{pointer-events:none}
+.houseRow{gap:12px}.houseRow .housePick{flex:1;display:flex;align-items:center;gap:8px;min-height:52px;text-align:left;background:none;border:0;color:inherit;padding:0;font:inherit}
+.houseRow .housePick .left{flex:1;display:flex;flex-direction:column;gap:2px}.houseRow small.bad{color:var(--bad,#d0473a)}
 .front .land::after{z-index:1}
 .front .land .sky,.front .land .fx,.front .skybutton{display:none}
 .front .dock{margin-top:calc(-100cqw * 17 / 440)}
@@ -2249,8 +2257,8 @@ body:not(.dark) .mBig{background:#f2eef7}
 .controls.camCtl{top:auto;bottom:0;max-height:94dvh;height:auto}
 .camCtl .detail{display:flex;flex-direction:column;gap:4cqw;padding:2cqw 5.6cqw calc(6cqw + env(safe-area-inset-bottom))}
 .camHead{display:flex;align-items:flex-start;justify-content:space-between;gap:3cqw;text-align:left;margin-top:2cqw}
-.camHead small{display:block;font-size:3.6cqw;color:#d9c4ea;font-weight:600}
-.camHead h3{margin:.4cqw 0 0;font-size:7cqw;line-height:1.1;color:#fff}
+.camHead small{display:block;font-size:3.6cqw;color:inherit;opacity:.7;font-weight:600}
+.camHead h3{margin:.4cqw 0 0;font-size:7cqw;line-height:1.1;color:inherit}
 .camX,.dark .camX{flex:none;width:11cqw;height:11cqw;min-width:44px;min-height:44px;border-radius:50%;background:#ffffff22;color:#fff;box-shadow:none;padding:0}
 .camStage{position:relative;width:100%;aspect-ratio:16/10;border-radius:5cqw;overflow:hidden;background:#140f19}
 .camStage img{width:100%;height:100%;object-fit:contain;display:block}
@@ -2263,12 +2271,12 @@ body:not(.dark) .mBig{background:#f2eef7}
 .camNo[hidden]{display:none}
 .camActs{display:flex;justify-content:center;gap:10cqw}
 .camActs:empty{display:none}
-.camAct:focus-visible .camBtn{outline:3px solid #fff;outline-offset:2px}
-.camAct,.dark .camAct,.camAct:focus,.camAct:hover{display:flex;flex-direction:column;align-items:center;gap:2cqw;background:none;box-shadow:none;color:#fff;padding:0;min-width:44px}
-.camBtn{display:grid;place-items:center;width:15cqw;height:15cqw;min-width:52px;min-height:52px;border-radius:50%;background:#ffffff1f}
+.camAct:focus-visible .camBtn{outline:3px solid currentColor;outline-offset:2px}
+.camAct,.dark .camAct,.camAct:focus,.camAct:hover{display:flex;flex-direction:column;align-items:center;gap:2cqw;background:none;box-shadow:none;color:inherit;padding:0;min-width:44px}
+.camBtn{display:grid;place-items:center;width:15cqw;height:15cqw;min-width:52px;min-height:52px;border-radius:50%;background:color-mix(in srgb,currentColor 12%,transparent)}
 .camBtn svg{width:7cqw;height:7cqw}
-.camAct small{font-size:3.6cqw;color:#fff}
-.camMotion{display:flex;align-items:center;gap:3cqw;padding:3.6cqw 4.4cqw;border-radius:4.4cqw;background:#ffffff14;color:#fff}
+.camAct small{font-size:3.6cqw;color:inherit}
+.camMotion{display:flex;align-items:center;gap:3cqw;padding:3.6cqw 4.4cqw;border-radius:4.4cqw;background:color-mix(in srgb,currentColor 9%,transparent);color:inherit}
 .camMotion svg{width:6.4cqw;height:6.4cqw;flex:none}
 .camMotion span{flex:1}
 .camCfg select{max-width:52%}
@@ -2293,3 +2301,4 @@ body:not(.dark) .mBig{background:#f2eef7}
 .camCtl .camAct,.camCtl .camAct:focus,.camCtl .camAct:hover,.camCtl .camAct:active{background:none!important;box-shadow:none!important}
 .lightTile.camera.large .camCap{justify-content:flex-start}
 .camCtl .camStage{align-self:stretch}
+.camCtl .camAct,.camCtl .camAct:focus,.camCtl .camAct:hover{color:inherit!important}

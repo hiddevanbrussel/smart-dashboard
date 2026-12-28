@@ -7,5 +7,8 @@ services:
     ports:
       - "8098:8098"
     env_file: .env
+    environment:
+      # Woning Pro: waarde komt uit .env (HOME_VARIANT=pro). Alleen exact "pro" zet hem aan; leeg of weg = oorspronkelijke woning.
+      HOME_VARIANT: "${HOME_VARIANT:-}"
     volumes:
       - ./data:/data

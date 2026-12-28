@@ -177,6 +177,7 @@ function receive(data) {
   teamTick()
   bellTick()
   camForget()
+  houseReceive()
   requestRender()
 }
 
@@ -617,6 +618,7 @@ function wxScene(w, night) {
 // Eén scène voor de hele sessie; het canvas wordt bij elke weergave teruggezet in plaats van opnieuw gemaakt.
 const wx = { scene: null, canvas: null, key: '' }
 function syncWeather() {
+  syncHouse()
   const slot = main.querySelector('canvas.wxCanvas')
   // Buiten Thuis pauzeren en dat onthouden, zodat de animatie bij terugkomst weer start.
   if (!slot) { if (wx.scene && !wx.paused) { wx.scene.set({ paused: true }); wx.paused = true } return }
@@ -635,7 +637,7 @@ function syncWeather() {
 function sampleSky() {
   clearTimeout(sampleSky.t)
   sampleSky.t = setTimeout(() => {
-    const c = wx.canvas, land = main.querySelector('[data-wxland]')
+    const c = hp.canvas?.isConnected ? hp.canvas : wx.canvas, land = main.querySelector('[data-wxland]')
     if (!c || !land || !c.isConnected) return
     try {
       const [r, g, b] = c.getContext('2d').getImageData(Math.round(c.width / 2), 1, 1, 1).data
@@ -646,7 +648,14 @@ function sampleSky() {
   }, 400)
 }
 main.addEventListener('click', e => {
-  if (!wx.scene || e.target.closest('button,a,input,select,[data-action]')) return
+  if (e.target.closest('button,a,input,select,[data-action]')) return
+  if (hp.scene && hp.canvas?.isConnected && e.target !== hp.canvas && e.target.closest('[data-wxland]')) {
+    const b = hp.canvas.getBoundingClientRect()
+    if (e.clientY >= b.top) hp.scene.react((e.clientX - b.left) * 440 / b.width, (e.clientY - b.top) * 404 / b.height)
+    if (ny.fx && main.querySelector('canvas.nyCanvas') === ny.canvas) ny.fx.tap(e)
+    return
+  }
+  if (!wx.scene) return
   const land = e.target.closest('[data-wxland]')
   if (!land) return
   const b = wx.canvas.getBoundingClientRect()
@@ -793,6 +802,149 @@ function syncClub() {
 }
 
 
+// ---------- Woning Pro (optioneel, alleen mobiele Thuis) ----------
+// Alleen als de server meldt dat HOME_VARIANT=pro actief is (S.features.proHouse) én de gebruiker niet de klassieke woning
+// koos. Bestanden (house.mjs, bridge.mjs, house.css, night.webp) komen pas dan van /assets/woning-pro/ en de server geeft ze
+// alleen in die variant. Schakelen gaat via de server: de app stuurt ruimte + aan/uit, de server kiest de entiteit.
+const HOUSE_ROOMS = [['living', 'Woonkamer'], ['kitchen', 'Keuken'], ['bed', 'Slaapkamer'], ['office', 'Werkkamer'], ['bath', 'Badkamer']]
+const hp = { el: null, canvas: null, view: null, scene: null, watch: null, loading: false, failedAt: 0, css: null, key: '', paused: false, map: '' }
+const proOn = () => S?.features?.proHouse === true && S.house?.style !== 'classic' && !isTablet()
+// Een opdracht mag nooit blijven hangen: na 8 s een duidelijke melding.
+function callT(method, path, body, ms = 8000) {
+  return Promise.race([call(method, path, body).catch(e => { throw e instanceof TypeError ? Error('Geen verbinding met de server') : e }), new Promise((_, no) => setTimeout(() => no(Error('Geen antwoord van de server')), ms))])
+}
+const houseApi = {
+  settings: () => callT('GET', '/api/house/settings'),
+  configure: async map => (await callT('POST', '/api/house/configure', { mapping: map })).mapping,
+  change: (room, on) => callT('POST', '/api/house/change', { room, on })
+}
+function houseUnmount() {
+  try { hp.view?.destroy() } catch {}
+  Object.assign(hp, { el: null, canvas: null, view: null, scene: null, watch: null, key: '', paused: false, map: '' })
+}
+async function houseMount() {
+  if (hp.loading || Date.now() - hp.failedAt < 15000) return
+  hp.loading = true
+  try {
+    if (!hp.css) { hp.css = document.createElement('link'); hp.css.rel = 'stylesheet'; hp.css.href = '/assets/woning-pro/house.css'; document.head.append(hp.css) }
+    const [{ mountHouse }, { connectHouse }] = await Promise.all([import('/assets/woning-pro/house.mjs'), import('/assets/woning-pro/bridge.mjs')])
+    const el = hp.el
+    if (!el || !proOn() || hp.view) return
+    const w = ui.wxScene || {}
+    hp.view = connectHouse({
+      mountHouse: (e, o) => (hp.scene = mountHouse(e, { ...o, mode: w.mode || 'clear', day: !!w.day, intensity: w.intensity ?? .8, bins: w.bins || [], paused: document.hidden })),
+      element: el, features: { proHouse: S.features.proHouse }, api: houseApi, base: '/assets/woning-pro/',
+      mapping: { ...(S.house?.mapping || {}) },
+      watch: cb => { hp.watch = cb; cb(S.house?.states || {}); return () => { hp.watch = null } },
+      onError: e => { if (e?.message !== 'Aanmelden vereist') toast(e?.message || 'Schakelen mislukt', 'error') }
+    })
+    hp.canvas = el.querySelector('canvas')
+    hp.map = JSON.stringify(S.house?.mapping || {})
+    hp.key = ''
+    houseZones()
+    syncHouse()
+  } catch (e) {
+    hp.failedAt = Date.now()
+    toast('Woning Pro kon niet laden', 'error')
+  } finally { hp.loading = false }
+}
+// Ramen zonder (werkende) koppeling krijgen een naam die zegt waarom ze niet reageren.
+function houseZones() {
+  if (!hp.el) return
+  const map = S.house?.mapping || {}, st = S.house?.states || {}
+  for (const b of hp.el.querySelectorAll('.zone')) {
+    const room = HOUSE_ROOMS.find(([, n]) => b.title === n || b.dataset.room === n)
+    if (!room) continue
+    b.dataset.room = room[1]
+    const id = map[room[0]], s = st[id]?.state
+    b.title = room[1]
+    b.setAttribute('aria-label', !id ? room[1] + ': niet gekoppeld' : s === 'on' || s === 'off' ? room[1] + ', licht ' + (s === 'on' ? 'aan' : 'uit') : room[1] + ': lamp niet beschikbaar')
+  }
+}
+function houseReceive() {
+  if (!hp.view) return
+  if (!proOn()) return
+  const m = JSON.stringify(S.house?.mapping || {})
+  if (m !== hp.map) { hp.map = m; hp.view.remap({ ...(S.house?.mapping || {}) }) }
+  hp.watch?.(S.house?.states || {})
+  houseZones()
+}
+function syncHouse() {
+  if (!proOn()) { if (hp.view || hp.el) houseUnmount(); return }
+  const slot = main.querySelector('[data-prohouse]')
+  if (!slot) { if (hp.scene && !hp.paused) { hp.scene.set({ paused: true }); hp.paused = true } return }
+  if (hp.el && slot !== hp.el) slot.replaceWith(hp.el)
+  else if (!hp.el) { hp.el = slot; houseMount(); return }
+  if (!hp.view) { houseMount(); return }
+  // Bestaande weerbron en dagstand blijven leidend (dezelfde scène-instellingen als de klassieke woning).
+  const w = ui.wxScene || {}, paused = document.hidden
+  const key = JSON.stringify([w.mode, w.day, w.intensity, w.bins || [], paused])
+  if (key !== hp.key) { hp.scene.set({ mode: w.mode || 'clear', day: !!w.day, intensity: w.intensity ?? .8, bins: w.bins || [], paused }); hp.key = key; hp.paused = paused }
+  sampleSky()
+}
+// Instellingen > Woning > Ruimtes koppelen.
+const houseName = id => ui.houseCfg?.choices.find(c => c.id === id)?.name || S.ha.lights.find(l => l.id === id)?.name || id
+function houseSummary() {
+  const n = Object.values(S.house?.mapping || {}).filter(Boolean).length
+  return S.house?.style === 'classic' ? 'Klassieke woning' : n + ' van 5 ruimtes gekoppeld'
+}
+function houseLoad() {
+  houseApi.settings().then(r => { ui.houseCfg = r; render() }).catch(e => { ui.houseCfg = { error: e.message, choices: [], mapping: S.house?.mapping || {} }; render() })
+}
+function houseSet(room, id) {
+  if (!HOUSE_ROOMS.some(([k]) => k === room)) return
+  const next = { ...(S.house?.mapping || {}) }
+  for (const [k] of HOUSE_ROOMS) next[k] ||= ''
+  next[room] = id
+  ui.modal = null
+  return act('houseset', async () => {
+    const saved = await houseApi.configure(next)
+    if (S.house) S.house.mapping = saved
+    if (ui.houseCfg) ui.houseCfg.mapping = saved
+    houseReceive()
+  }, 'Koppeling opgeslagen')
+}
+function houseToggle(room) {
+  const id = S.house?.mapping?.[room], s = S.house?.states?.[id]?.state
+  if (!id || (s !== 'on' && s !== 'off')) return
+  ui.housePending = room
+  render()
+  houseApi.change(room, s !== 'on').catch(e => { if (e.message !== 'Aanmelden vereist') toast(e.message, 'error') }).finally(() => { ui.housePending = ''; render() })
+}
+function houseSetPage() {
+  const cfg = ui.houseCfg, map = S.house?.mapping || {}, st = S.house?.states || {}
+  const classic = S.house?.style === 'classic'
+  let html = title('Woning', 'Kies je woning en koppel per ruimte een lamp, lichtgroep of schakelaar.')
+  html += `<div class="seg" role="group" aria-label="Woning op Thuis">${[['pro', 'Vijf ruimtes'], ['classic', 'Klassiek']].map(([k, l]) => button('housestyle:' + k, 'Woning ' + l.toLowerCase(), l, '', 'aria-pressed="' + ((k === 'classic') === classic) + '"' + (ui.busy ? ' disabled' : ''))).join('')}</div>`
+  if (!S.ha.connected) html += '<p class="warn">Home Assistant niet verbonden.</p>'
+  if (cfg?.error) html += `<p class="warn" role="alert">${safe(cfg.error)}</p>`
+  html += '<h4>Ruimtes koppelen</h4><div class="box houseRooms">' + HOUSE_ROOMS.map(([k, name]) => {
+    const id = map[k], s = st[id]?.state, ok = s === 'on' || s === 'off', busy = ui.housePending === k
+    const sub = !id ? 'Niet gekoppeld' : safe(houseName(id)) + (ok ? '' : ' · niet beschikbaar')
+    const sw = id && ok ? `<button role="switch" class="switch" aria-label="${safe(name)} licht" aria-checked="${s === 'on'}" data-action="houseroom:${k}" ${busy || ui.busy ? 'disabled' : ''}></button>` : ''
+    return `<div class="row houseRow">${button('housepick:' + k, name + ' koppelen, nu: ' + (id ? houseName(id) : 'niet gekoppeld'), `<span class="left"><b>${safe(name)}</b><small class="${id && !ok ? 'bad' : ''}">${sub}</small></span>${icon('arrow')}`, 'housePick', ui.busy ? 'disabled' : '')}${sw}</div>`
+  }).join('') + '</div>'
+  html += '<small>Tik op een raam van de woning op Thuis om het licht in die ruimte aan of uit te zetten. Schakelaars verschijnen hier alleen als ze in Home Assistant een lampicoon hebben.</small>'
+  return frame('', topbar('Ruimtes koppelen'), html, 'more')
+}
+function housePickSheet(room) {
+  const name = HOUSE_ROOMS.find(([k]) => k === room)?.[1] || 'Ruimte'
+  const cfg = ui.houseCfg, map = S.house?.mapping || {}, q = (ui.houseQuery || '').trim().toLowerCase()
+  let h = `<header><h3>${safe(name)}</h3>${button('close', 'Sluiten', icon('close'))}</header>`
+  h += `<label class="mSearch lsearch">${icon('search')}<input type="search" data-field="houseq" placeholder="Zoek een lamp of kamer" aria-label="Zoek een lamp of kamer" value="${safe(ui.houseQuery || '')}"></label>`
+  if (!cfg) return h + '<p class="notice">Lampen ophalen…</p>'
+  const used = Object.fromEntries(HOUSE_ROOMS.filter(([k]) => k !== room && map[k]).map(([k, n]) => [map[k], n]))
+  const list = cfg.choices.filter(c => !q || (c.name + ' ' + c.area + ' ' + c.id).toLowerCase().includes(q))
+  h += '<div class="box">' + button('houseset:' + room + ':', 'Niet gekoppeld', `<div>Niet gekoppeld</div>${!map[room] ? icon('check') : ''}`, 'choice', 'aria-pressed="' + !map[room] + '"')
+  h += list.map(c => {
+    const other = used[c.id], cur = map[room] === c.id, gone = c.state === 'unavailable' || c.state === 'missing'
+    return button('houseset:' + room + ':' + c.id, c.name + (other ? ', al gekoppeld aan ' + other : ''), `<div>${safe(c.name)}<small>${safe([c.area, other ? 'Bij ' + other : '', gone ? 'Niet beschikbaar' : ''].filter(Boolean).join(' · ') || c.id)}</small></div>${cur ? icon('check') : ''}`, 'choice', (other ? 'disabled ' : '') + 'aria-pressed="' + cur + '"')
+  }).join('') + '</div>'
+  if (!list.length) h += '<p class="notice">Niets gevonden.</p>'
+  return h
+}
+
+
 // ---------- Dreame in het raam (alleen mobiele Thuis) ----------
 // Een kleine robot op de vloer achter het raam: rijdt heen en weer tijdens schoonmaken, staat stil bij pauze en rijdt
 // terug bij terugkeren. In het station of bij andere statussen is hij weg. Eén instantie per sessie, zoals het weer.
@@ -906,7 +1058,7 @@ function cameraControls(id) {
   const mot = c.motion, can = !!document.fullscreenEnabled || !!document.webkitFullscreenEnabled
   const motion = mot ? `<div class="camMotion">${CAM_ICON.run}<span>Laatste beweging</span><b>${mot.state === 'on' ? 'Nu' : mot.at ? safe(camTime(mot.at)) : '—'}</b></div>` : ''
   return `<div class="controls camCtl" role="dialog" aria-modal="true" aria-labelledby="camname">${button('close', 'Sluiten', '', 'dismiss grab')}<div class="detail">
-<div class="camHead"><div><small>${safe(c.area || 'Overig')}</small><h3 id="camname">${safe(c.name)}</h3></div>${button('close', 'Sluiten', icon('close'), 'camX')}</div>
+<div class="camHead"><div><small>${safe(c.area || 'Overig')}</small><h3 id="camname">${safe(c.name)}</h3></div></div>
 <div class="camStageSlot" data-stage="${safe(c.id)}"></div>
 <div class="camActs">${can && c.online ? button('camfull', 'Vergroten', `<span class="camBtn">${CAM_ICON.expand}</span><small>Vergroten</small>`, 'camAct') : ''}${c.online ? button('camshot:' + c.id, 'Momentopname bewaren', `<span class="camBtn">${CAM_ICON.snap}</span><small>Momentopname</small>`, 'camAct', ui.busy ? 'disabled' : '') : ''}</div>
 ${motion}${c.online ? '' : '<p class="warn" role="status">De camera is offline.</p>'}</div></div>`
@@ -1066,8 +1218,8 @@ function home() {
   const note = groups.length ? button('modal:waste', 'Afval: ' + groups.map(d => d.when + ' ' + d.types.map(x => WASTE[x].name).join(' en ')).join('; ') + '. Ophaalinformatie openen',
     groups.map(g => `<span class="grp"><span class="when">${safe(g.when)}</span>` + g.types.map(x => `<span class="kind" style="--dot:${WASTE[x].lid}">${safe(WASTE[x].name)}</span>`).join('') + '</span>').join(''), 'wasteNote' + (kinds > 1 ? ' multi' : '')) : ''
   const binHit = groups.length ? button('modal:waste', 'Ophaaldag bekijken, ' + groups.map(d => d.when + ' ' + wasteNames(d.types)).join('; '), '', 'binHit') : ''
-  return `<div class="phone front hasnav" style="--homeSky:${ui.wxTop || bar}"><div><div class="scroll pagescroll"><div class="land ${darkSky ? 'nightsky' : ''}" style="--sky:${ui.wxTop || bar}" data-wxland>
- <canvas class="wxCanvas" aria-hidden="true"></canvas>${yearLayer()}<div class="noteBox" aria-hidden="true"></div>${S.ha.teams?.length ? '<div class="clubBox" aria-hidden="true"></div>' : ''}${hasRobot() ? '<div class="vacBox" aria-hidden="true"></div>' : ''}
+  return `<div class="phone front hasnav" style="--homeSky:${ui.wxTop || bar}"><div><div class="scroll pagescroll"><div class="land ${darkSky ? 'nightsky' : ''}${proOn() ? ' pro' : ''}" style="--sky:${ui.wxTop || bar}" data-wxland>
+ ${proOn() ? '<div class="pro-house proBox" data-prohouse><canvas class="proCanvas" aria-label="Woning met vijf ruimtes" role="img"></canvas></div>' : '<canvas class="wxCanvas" aria-hidden="true"></canvas>'}${yearLayer()}<div class="noteBox" aria-hidden="true"></div>${S.ha.teams?.length ? '<div class="clubBox" aria-hidden="true"></div>' : ''}${hasRobot() ? '<div class="vacBox" aria-hidden="true"></div>' : ''}
  <header class="homeHead">${pill}${note}</header>${binHit}
  <h1>Mijn woning</h1><p><span class="clock">${safe(loc)}${scene.unknown && !yearLabel() ? ' · weer onbekend' : ''}</span>${yearChip()}</p></div>
  <div class="dock">${banner()}${values(vals)}
@@ -2913,6 +3065,7 @@ function morePage() {
     line('go:connections', 'link', 'Verbindingen', 'Home Assistant: ' + safe(st(S.ha)) + ' · Valetudo: ' + safe(st(S.robot))) +
     line('go:rooms', 'map', 'Kamers en kaart', segments().length + ' kamers op de kaart van Valetudo') +
     line('go:sensors', 'thermo', 'Startscherm', sensors + ' van 4 waarden ingesteld') +
+    (S.features?.proHouse === true ? line('go:houseset', 'home', 'Ruimtes koppelen', houseSummary()) : '') +
     line('go:lampset', 'bulb', 'Kamers en apparaten', 'Kies wat je onder Apparaten ziet') +
     '<h4>Gezin</h4>' + line('go:agenda', 'calendar', 'Agenda', agConfigs().length ? safe(agTodayText()) : 'Nog geen agenda\'s gekoppeld') + line('go:agendaset', 'settings', 'Agenda\'s koppelen', agConfigs().length + ' gekoppeld') +
     (hasRobot() ? '<h4>Stofzuiger</h4>' + line('go:timers', 'clock', 'Timers', S.timers.filter(t => t.enabled).length + ' actief') + line('go:events', 'bell', 'Meldingen', unread ? unread + ' nieuw' : 'Alles gelezen') + line('go:stats', 'chart', 'Statistieken') + line('go:care', 'wrench', 'Onderhoud en software') : '')
@@ -3087,6 +3240,8 @@ function overlay() {
       body = matchSheet()
     } else if (m.type === 'waste') {
       body = wasteSheet()
+    } else if (m.type === 'housepick') {
+      body = housePickSheet(m.id)
     } else if (m.type === 'favs') {
       const cur = S.settings.favorites || []
       // Aan: in de volgorde op Thuis, met sleepgreep (en pijltjes voor toetsenbord/schermlezer). Uit: daaronder.
@@ -3113,7 +3268,7 @@ function overlay() {
 }
 
 const ROBOT_PAGES = new Set(['robot', 'map', 'timers', 'timer', 'stats', 'care', 'events', 'rooms'])
-const pages = { home, energy: energyPage, lights: lightsPage, light: lightPage, room: roomPage, agenda: agendaPage, agschool: agSchoolPage, agendaset: agendaSetPage, navedit: navEditPage, music: musicPage, musicset: musicSetPage, teamset: teamSetPage, robot: robotPage, map: mapPage, timers: timersPage, timer: editorPage, stats: statsPage, care: carePage, events: eventsPage, more: morePage, connections: connectionsPage, rooms: roomsPage, sensors: sensorsPage, lampset: lampSetPage }
+const pages = { home, energy: energyPage, lights: lightsPage, light: lightPage, room: roomPage, agenda: agendaPage, agschool: agSchoolPage, agendaset: agendaSetPage, navedit: navEditPage, music: musicPage, musicset: musicSetPage, teamset: teamSetPage, robot: robotPage, map: mapPage, timers: timersPage, timer: editorPage, stats: statsPage, care: carePage, events: eventsPage, more: morePage, connections: connectionsPage, rooms: roomsPage, sensors: sensorsPage, lampset: lampSetPage, houseset: houseSetPage }
 
 // Zwevende kopregel: achtergrond tonen zodra het paneel eronder schuift.
 function checkCovered() {
@@ -3206,6 +3361,7 @@ function render() {
   const rollFocus = document.activeElement?.classList?.contains('rollbar')
   const mq = document.activeElement?.dataset?.field === 'musicq' ? document.activeElement.selectionStart : null
   const lq = document.activeElement?.dataset?.field === 'lightq' ? document.activeElement.selectionStart : null
+  const hq = document.activeElement?.dataset?.field === 'houseq' ? document.activeElement.selectionStart : null
   const climFocus = document.activeElement?.classList?.contains('cbar') ? document.activeElement.dataset.which : null
   const oldFx = main.querySelector('.fx'), sheetTop = main.querySelector('.wxSheet')?.scrollTop || 0
   // Scrollstand van een open venster (lampvenster, keuken, kiezers) bewaren zolang hetzelfde venster open blijft.
@@ -3230,6 +3386,7 @@ function render() {
   if (rollFocus) main.querySelector('.rollbar')?.focus({ preventScroll: true })
   if (mq !== null) { const i = main.querySelector('[data-field="musicq"]'); if (i) { i.focus({ preventScroll: true }); i.setSelectionRange(mq, mq) } }
   if (lq !== null) { const i = main.querySelector('[data-field="lightq"]'); if (i) { i.focus({ preventScroll: true }); i.setSelectionRange(lq, lq) } }
+  if (hq !== null) { const i = main.querySelector('[data-field="houseq"]'); if (i) { i.focus({ preventScroll: true }); i.setSelectionRange(hq, hq) } }
   if (climFocus) main.querySelector(`.cbar[data-which="${climFocus}"]`)?.focus({ preventScroll: true })
   const sheet = main.querySelector('.wxSheet')
   if (sheet && sheetTop) sheet.scrollTop = sheetTop
@@ -3276,6 +3433,7 @@ function go(page, push = true) {
     ui.entities = null
     call('GET', '/api/ha/entities').then(list => { ui.entities = list; render() }).catch(e => toast(e.message, 'error'))
   }
+  if (page === 'houseset') houseLoad()
   if (page === 'events') call('POST', '/api/read', {}).catch(() => {})
   if (page === 'navedit') { ui.nav.draft = [...navChoices()]; ui.nav.error = '' }
   if (page === 'agendaset') ui.form = { cals: Object.fromEntries(agConfigs().map(c => [c.id, { ...c }])), order: agConfigs().map(c => c.id) }
@@ -3538,6 +3696,10 @@ function handle(a) {
   }
   if (kind === 'cmdok') { ui.modal = null; return act('cmd:' + arg, () => call('POST', '/api/robot/command', { action: arg })) }
   if (kind === 'modal') { ui.modal = { type: arg }; return render() }
+  if (kind === 'housepick') { ui.houseQuery = ''; ui.modal = { type: 'housepick', id: arg }; if (!ui.houseCfg) houseLoad(); return render() }
+  if (kind === 'houseset') return houseSet(arg.split(':')[0], arg.split(':')[1] || '')
+  if (kind === 'housestyle') return act(a, async () => { const r = await call('POST', '/api/house/style', { style: arg }); if (S.house) S.house.style = r.style })
+  if (kind === 'houseroom') return houseToggle(arg)
   if (kind === 'teamfollow') {
     const hid = new Set(S.settings.teamsHidden || [])
     hid.has(arg) ? hid.delete(arg) : hid.add(arg)
@@ -3992,6 +4154,7 @@ main.addEventListener('input', e => {
     t.style.setProperty('--p', ((t.value - t.min) / (t.max - t.min) * 100).toFixed(1) + '%')
   }
   if (t.dataset.field === 'lightq') { ui.lightQuery = t.value; return render() }
+  if (t.dataset.field === 'houseq') { ui.houseQuery = t.value; return render() }
   if (t.dataset.field === 'musicq') { ui.music.q = t.value; clearTimeout(ui.music.timer); ui.music.timer = setTimeout(musicSearch, 350) }
   if (t.dataset.field?.startsWith('agf:') && t.tagName === 'INPUT') { const i = t.dataset.field.lastIndexOf(':'), cid = t.dataset.field.slice(4, i); if (ui.form.cals?.[cid]) ui.form.cals[cid][t.dataset.field.slice(i + 1)] = t.value }
   if (t.id === 'time' && ui.draft) {

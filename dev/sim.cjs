@@ -83,6 +83,9 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     st('light.koffiecorner', 'off', { friendly_name: 'Koffiecorner', supported_color_modes: ['brightness'] }),
     st('light.eettafel', 'on', { friendly_name: 'Eettafel', brightness: 128, supported_color_modes: ['color_temp', 'hs'], color_mode: 'hs', rgb_color: [255, 170, 90], color_temp_kelvin: null, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500 }),
     st('light.pui', 'off', { friendly_name: 'Pui', supported_color_modes: ['onoff'] }),
+    // Woning Pro: een schakelaar met lampicoon telt als verlichting, een gewone schakelaar niet.
+    st('switch.badkamer_licht', 'off', { friendly_name: 'Badkamer licht', icon: 'mdi:ceiling-light' }),
+    st('switch.koffiezetter', 'off', { friendly_name: 'Koffiezetter' }),
     // Mediaspelers: speaker in de keuken (speelt), tv in de woonkamer (uit, met bronnen), telefoon zonder ruimte.
     st('media_player.keuken', 'playing', { friendly_name: 'Keuken', group_members: [], mass_player_type: 'player', supported_features: 1 | 2 | 4 | 8 | 16 | 32 | 128 | 256 | 512 | 16384 | 32768 | 262144 | 524288, volume_level: 0.35, is_volume_muted: false, media_title: 'Blue in Green', media_artist: 'Miles Davis', app_name: 'Spotify', media_content_type: 'music', media_duration: 268, media_position: 82, media_position_updated_at: new Date().toISOString(), shuffle: false, repeat: 'off', entity_picture: '/api/media_player_proxy/media_player.keuken?token=abc&cache=1' }),
     // Afvalwijzer zoals de integratie het meldt: tijdstempel op lokale middernacht (Europe/Amsterdam), plus tekstsensoren.
@@ -237,6 +240,13 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
   const streams = { n: 0 } // open camerastreams, voor tests (GET /sim/streams)
   const server = http.createServer((req, res) => {
     if (req.url === '/sim/streams') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(streams)) }
+    // Externe wijziging nabootsen (alsof iemand in Home Assistant schakelt), voor tests: /sim/set?e=light.x&s=on&b=128 of s=gone.
+    if (req.url.startsWith('/sim/set?')) {
+      const q = new URL(req.url, 'http://x').searchParams, id = q.get('e'), cur = states.get(id)
+      if (q.get('s') === 'gone') { states.delete(id); for (const c of conns) for (const sub of c.subs) c.send({ id: sub, type: 'event', event: { event_type: 'state_changed', data: { entity_id: id, old_state: cur, new_state: null } } }) }
+      else if (cur) set(id, q.get('s'), q.has('b') ? { brightness: Number(q.get('b')) } : {})
+      res.writeHead(cur ? 200 : 404); return res.end()
+    }
     // Nagebootste Music Assistant-server: POST /ma/api met Bearer-token.
     if (req.url === '/ma/api' && req.method === 'POST') {
       let raw = ''

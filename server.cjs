@@ -14,6 +14,7 @@ const { Agenda } = require('./lib/agenda.cjs')
 const { Music } = require('./lib/music.cjs')
 const { MaDirect } = require('./lib/ma.cjs')
 const { Kitchen } = require('./lib/kitchen.cjs')
+const house = require('./lib/house.cjs')
 
 const env = process.env
 const port = Number(env.PORT || 8098)
@@ -30,7 +31,7 @@ const scheduler = new Scheduler({ store, robot, onChange: () => changed() })
 
 // Statische bestanden: alleen wat bij het opstarten in public/ staat.
 const root = path.join(__dirname, 'public')
-const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', webp: 'image/webp', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json' }
+const types = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', mjs: 'text/javascript; charset=utf-8', webp: 'image/webp', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json' }
 const files = new Map()
 const cameraLive = new Set() // lopende camerastreams (AbortControllers)
 ;(function walk(dir) {
@@ -40,6 +41,10 @@ const cameraLive = new Set() // lopende camerastreams (AbortControllers)
     else if (types[f.name.split('.').pop()]) files.set('/' + path.relative(root, full).split(path.sep).join('/'), full)
   }
 })(root)
+// Woning Pro: bestanden staan buiten public/ en worden alleen geserveerd als HOME_VARIANT=pro (runtime, per verzoek).
+const proRoot = path.join(__dirname, 'pro', 'woning')
+const proFiles = new Map()
+try { for (const f of fs.readdirSync(proRoot)) if (/^(house\.mjs|bridge\.mjs|house\.css|night\.webp)$/.test(f)) proFiles.set('/assets/woning-pro/' + f, path.join(proRoot, f)) } catch {}
 
 // Optionele aanmelding met APP_PASSWORD.
 store.data.logins ||= []
@@ -83,8 +88,29 @@ function snapshot() {
     timers: store.data.timers,
     runs: store.data.runs.filter((r, i) => r.at > limit || i < 50),
     events: store.data.events.slice(0, 60),
-    read: store.data.read || 0
+    read: store.data.read || 0,
+    // Alleen proHouse gaat naar de client; koppelingen en status alleen als de variant actief is.
+    features: house.homeFeatures(),
+    ...(house.homeFeatures().proHouse ? { house: houseSnap() } : {})
   }
+}
+function houseData() { return (store.data.house ||= { style: 'pro', mapping: {} }) }
+function houseSnap() {
+  const h = houseData()
+  return { style: h.style, mapping: { ...h.mapping }, states: house.houseStates(ha.states, h.mapping) }
+}
+function houseService() {
+  return house.createHouseService({
+    load: () => ({ ...houseData().mapping }),
+    save: map => { houseData().mapping = map; store.save(); changed(); return { ...map } },
+    allowedLights: () => ha.connected ? house.allowedFromStates(ha.states, ha.hiddenEntities) : [],
+    read: id => ha.states.get(id) || null,
+    call: (domain, service, data) => {
+      if (!ha.connected) throw httpError(503, 'Home Assistant is niet verbonden')
+      // Nooit eindeloos wachten op Home Assistant.
+      return Promise.race([ha.call(service, data.entity_id, {}, domain), new Promise((_, no) => setTimeout(() => no(httpError(504, 'Home Assistant reageert niet')), 8000))])
+    }
+  })
 }
 
 // Weersverwachting: 10 minuten bewaren; de korte melding op Thuis komt mee in de momentopname.
@@ -171,6 +197,11 @@ async function api(req, res, url) {
     clients.add(res)
     req.on('close', () => clients.delete(res))
     return
+  }
+  if (route === 'GET /api/house/settings') {
+    const out = await houseService().settings()
+    const names = out.choices.map(id => { const x = ha.states.get(id); return { id, name: x?.attributes?.friendly_name || id, area: ha.areaName(id) || '', state: x?.state || 'missing' } })
+    return send(res, 200, { mapping: out.mapping, choices: names, style: houseData().style })
   }
   if (route === 'GET /api/ha/entities') return send(res, 200, ha.pickable())
   if (route === 'GET /api/agenda') {
@@ -269,6 +300,22 @@ async function api(req, res, url) {
       else throw httpError(400, 'Onbekende actie')
     } catch (e) { throw e.status ? httpError(e.status, e.message) : httpError(502, e.message || 'Music Assistant weigerde de opdracht') }
     return send(res, 200, { ok: true })
+  }
+  if (route === 'POST /api/house/configure') {
+    if (!ha.connected) throw httpError(503, 'Home Assistant is niet verbonden')
+    return send(res, 200, { mapping: await houseService().configure(body.mapping) })
+  }
+  if (route === 'POST /api/house/change') {
+    const keys = Object.keys(body)
+    if (keys.some(k => k !== 'room' && k !== 'on')) throw httpError(400, 'Ongeldige opdracht')
+    await houseService().change(body.room, body.on)
+    return send(res, 200, { ok: true })
+  }
+  if (route === 'POST /api/house/style') {
+    if (!house.homeFeatures().proHouse) throw httpError(404, 'Niet beschikbaar')
+    if (body.style !== 'pro' && body.style !== 'classic') throw httpError(400, 'Ongeldige woning')
+    houseData().style = body.style; store.save(); changed()
+    return send(res, 200, { style: body.style })
   }
   if (route === 'POST /api/light') { await ha.light(body); return send(res, 200, { ok: true }) }
   if (route === 'POST /api/media') {
@@ -408,7 +455,8 @@ const server = http.createServer(async (req, res) => {
     return
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405)
-  const file = files.get(url.pathname === '/' ? '/index.html' : url.pathname)
+  let file = files.get(url.pathname === '/' ? '/index.html' : url.pathname)
+  if (!file && proFiles.has(url.pathname) && house.homeFeatures().proHouse && loggedIn(req)) file = proFiles.get(url.pathname)
   if (!file) return send(res, 404, { error: 'Niet gevonden' })
   const ext = file.split('.').pop()
   res.setHeader('Content-Type', types[ext])

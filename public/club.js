@@ -10,6 +10,17 @@ function teamEvent(a,b){
 }
 
 
+// Dakmasker: klassieke woning of Woning Pro (nok 63 px hoger, gevels 107–341). Pro herkend aan .land.pro.
+function clubRoof(el){
+ const pro=!!el.closest('.pro')
+ const roofY=x=>!pro?(x<107||x>342?400:x<187?286-(x-107)*83/80:x<=262?203:203+(x-262)*83/80):(x<107||x>341?400:x<187?220-(x-107.5)*80.5/79.5:x<=262?139.5:139.5+(x-262)*82.5/79)
+ return {pro,roofY,clip(c){
+  c.beginPath();c.moveTo(0,123);c.lineTo(440,123);c.lineTo(440,288)
+  if(pro){c.lineTo(341,288);c.lineTo(341,222);c.lineTo(262,139.5);c.lineTo(187,139.5);c.lineTo(107.5,220);c.lineTo(107.5,297)}
+  else{c.lineTo(342,286);c.lineTo(262,203);c.lineTo(187,203);c.lineTo(107,286)}
+  c.lineTo(0,297);c.closePath();c.clip()
+ },lift(x,y){return pro&&x>100&&x<348?Math.min(y,roofY(x)-16):y}}
+}
 function mountClub(scene,colors=['#ff4157','#fff6f1']){
  const canvas=document.createElement('canvas'),motion=matchMedia('(prefers-reduced-motion: reduce)')
  canvas.width=880;canvas.height=808;canvas.className='teamLayer';canvas.setAttribute('aria-hidden','true')
@@ -18,6 +29,7 @@ function mountClub(scene,colors=['#ff4157','#fff6f1']){
  c.scale(2,2)
  let bursts=[],side=0,frame,timer
   function add(x,y,t,r){
+  y=clubRoof(canvas).lift(x,y)
   const color=colors[side++%colors.length]
   const rays=Array.from({length:34},(_,i)=>[i*Math.PI/17+Math.random()*.09,.5+Math.random()*.52])
   bursts.push({x,y,t,r,color,rays})
@@ -27,7 +39,7 @@ function mountClub(scene,colors=['#ff4157','#fff6f1']){
   c.clearRect(0,0,W,H)
   c.save()
   // Keep the roof, hills, controls and bin clear.
-  c.beginPath();c.moveTo(0,123);c.lineTo(440,123);c.lineTo(440,288);c.lineTo(342,286);c.lineTo(262,203);c.lineTo(187,203);c.lineTo(107,286);c.lineTo(0,297);c.closePath();c.clip()
+  clubRoof(canvas).clip(c)
   bursts=bursts.filter(b=>t-b.t<2.5)
   for(const {x,y,t:start,r,color,rays} of bursts){
    const a=t-start
