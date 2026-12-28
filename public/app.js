@@ -790,6 +790,25 @@ function syncClub() {
   else if (!club.box) { club.box = slot; club.colors = colors; club.fx = mountClub(slot, colors.split(',')) }
 }
 
+
+// ---------- Dreame in het raam (alleen mobiele Thuis) ----------
+// Een kleine robot op de vloer achter het raam: rijdt heen en weer tijdens schoonmaken, staat stil bij pauze en rijdt
+// terug bij terugkeren. In het station of bij andere statussen is hij weg. Eén instantie per sessie, zoals het weer.
+const VAC_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 404" class="windowVac" aria-hidden="true"> <g transform="translate(0 360.4)"> <g id="machine" transform="translate(296 0)"> <rect x="-3.4" y="-8.7" width="6.8" height="3.1" rx="1.25" fill="#51454a"/> <rect x="-11.5" y="-6.6" width="23" height="6.8" rx="2.1" fill="#332e3a"/> <path d="M-11.5-4.6q0-2 2-2h19q2 0 2 2Z" fill="#5a5055"/> <rect id="led" x="-1.5" y="-4" width="3" height="1.45" rx=".7" fill="#b9e8d2"/> </g> </g> </svg>'
+const vac = { box: null, fx: null }
+function vacState() {
+  const v = S.robot?.connected ? S.robot.status?.value : null
+  return v === 'cleaning' || v === 'moving' ? 'cleaning' : v === 'paused' ? 'paused' : v === 'returning' ? 'returning' : v === 'docked' ? 'docked' : 'hidden'
+}
+function syncVac() {
+  const slot = main.querySelector('.vacBox')
+  if (!slot) { if (vac.fx) { vac.fx.destroy(); vac.fx = null; vac.box = null } return }
+  if (typeof windowRobot !== 'function') return
+  if (vac.box && slot !== vac.box) slot.replaceWith(vac.box)
+  else if (!vac.box) { vac.box = slot; slot.innerHTML = VAC_SVG; vac.fx = windowRobot(slot.querySelector('svg')) }
+  vac.fx.set(vacState())
+}
+
 // ---------- Afval (Afvalwijzer) ----------
 // Vandaag tot middernacht, morgen vanaf het ingestelde uur (standaard 15.00, lokale tijd van de woning).
 function wastePlan() {
@@ -833,7 +852,7 @@ function home() {
     groups.map(g => `<span class="grp"><span class="when">${safe(g.when)}</span>` + g.types.map(x => `<span class="kind" style="--dot:${WASTE[x].lid}">${safe(WASTE[x].name)}</span>`).join('') + '</span>').join(''), 'wasteNote' + (kinds > 1 ? ' multi' : '')) : ''
   const binHit = groups.length ? button('modal:waste', 'Ophaaldag bekijken, ' + groups.map(d => d.when + ' ' + wasteNames(d.types)).join('; '), '', 'binHit') : ''
   return `<div class="phone front hasnav" style="--homeSky:${ui.wxTop || bar}"><div><div class="scroll pagescroll"><div class="land ${darkSky ? 'nightsky' : ''}" style="--sky:${ui.wxTop || bar}" data-wxland>
- <canvas class="wxCanvas" aria-hidden="true"></canvas>${yearLayer()}<div class="noteBox" aria-hidden="true"></div>${S.ha.teams?.length ? '<div class="clubBox" aria-hidden="true"></div>' : ''}
+ <canvas class="wxCanvas" aria-hidden="true"></canvas>${yearLayer()}<div class="noteBox" aria-hidden="true"></div>${S.ha.teams?.length ? '<div class="clubBox" aria-hidden="true"></div>' : ''}${hasRobot() ? '<div class="vacBox" aria-hidden="true"></div>' : ''}
  <header class="homeHead">${pill}${note}</header>${binHit}
  <h1>Mijn woning</h1><p><span class="clock">${safe(loc)}${scene.unknown && !yearLabel() ? ' · weer onbekend' : ''}</span>${yearChip()}</p></div>
  <div class="dock">${banner()}${values(vals)}
@@ -2980,6 +2999,7 @@ function render() {
   syncYear()
   syncMusicNotes()
   syncClub()
+  syncVac()
   syncMediaDetail()
   if (mpFocus && mp.el?.contains(mpFocus)) mpFocus.focus({ preventScroll: true })
   if (rollFocus) main.querySelector('.rollbar')?.focus({ preventScroll: true })

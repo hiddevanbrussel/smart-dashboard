@@ -2218,3 +2218,7 @@ body:not(.dark) .mBig{background:#f2eef7}
 .teamSet .teamInfo small{margin:0;padding:0;text-align:left;font-size:3.3cqw;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .teamSet .teamInfo .nw{display:inline;margin:0;font-size:inherit;font-weight:700;white-space:nowrap}
 .teamSet .teamInfo .teamNext{color:var(--ink);opacity:.75;white-space:normal;line-height:1.3}
+
+/* Dreame in het raam: zelfde 440×404-uitsnede als het weercanvas, onder tekst en knoppen (zie vacuum.js) */
+.front .land .vacBox{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:440/404;z-index:0;pointer-events:none}
+.vacBox .windowVac{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
