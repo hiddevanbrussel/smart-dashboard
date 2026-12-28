@@ -2136,3 +2136,23 @@ body:not(.dark) .mBig{background:#f2eef7}
 .land:not(.nightsky) .nyChip{color:#173529;background:#ffffff8a;border-color:#ffffffa0}
 .land .nyChip[hidden]{display:none}
 @media(max-height:740px){.land p:has(> .nyChip:not([hidden])){padding-right:27cqw}}
+
+/* Muzieknoten bij de woning (muziek.css uit het ontwerppakket): laag met dezelfde uitsnede als het weercanvas, onder tekst en knoppen */
+.front .land .noteBox{position:absolute;left:0;bottom:0;width:100%;aspect-ratio:440/404;z-index:0;pointer-events:none}
+.homeNotes{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .45s}
+.homeNotes[data-playing=true]{opacity:1}
+.homeNotes svg{position:absolute;left:74%;top:74%;width:5.7%;height:auto;color:#fff4d4;filter:drop-shadow(0 1px 3px #3b133c88);animation:homeFloat 5.4s linear infinite paused}
+.homeNotes svg:nth-child(2){animation-delay:-1.8s;color:#ffdef9}
+.homeNotes svg:nth-child(3){animation-delay:-3.6s;color:#ffe5af}
+.homeNotes[data-playing=true] svg{animation-play-state:running}
+@keyframes homeFloat{
+0%{opacity:0;transform:translate(-45%,30%) scale(.36) rotate(-12deg)}
+18%{opacity:.94;transform:translate(58%,-76%) scale(.84) rotate(7deg)}
+42%{opacity:1;transform:translate(95%,-202%) scale(1) rotate(-6deg)}
+69%{opacity:.86;transform:translate(224%,-347%) scale(.89) rotate(10deg)}
+100%{opacity:0;transform:translate(179%,-521%) scale(.6) rotate(-6deg)}}
+@media(prefers-reduced-motion:reduce){
+.homeNotes{transition:none}
+.homeNotes svg{display:none;animation:none}
+.homeNotes svg:first-child{display:block;left:80%;top:62%}}
+

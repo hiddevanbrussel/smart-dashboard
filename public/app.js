@@ -685,6 +685,25 @@ function syncYear() {
   if (chip && ny.text && chip.textContent !== ny.text) chip.textContent = ny.text
 }
 
+
+// ---------- Muzieknoten bij de woning (alleen mobiele Thuis) ----------
+// Kleine noten bij het raam zolang de muziekspeler van Thuis (of de groep waar hij in zit) echt muziek afspeelt.
+// Pauze, stop, onbekend, onbereikbaar, tv of video: geen noten. Eén laag per sessie, teruggezet bij elke weergave.
+const mn = { box: null, notes: null }
+function musicNotesOn() {
+  const p = musicSource(musicPlayer())
+  if (!p || p.state !== 'playing' || p.kind === 'tv' || lampGone(p)) return false
+  return /^(music|track|playlist|album|artist|radio|podcast|audiobook)$/i.test(p.contentType || '')
+}
+function syncMusicNotes() {
+  const slot = main.querySelector('.noteBox')
+  if (!slot) { if (mn.notes) { mn.notes.destroy(); mn.notes = null; mn.box = null } return }
+  if (typeof mountMusicNotes !== 'function') return
+  if (mn.box && slot !== mn.box) slot.replaceWith(mn.box)
+  else if (!mn.box) { mn.box = slot; mn.notes = mountMusicNotes(slot) }
+  mn.notes.setPlaying(musicNotesOn())
+}
+
 // ---------- Afval (Afvalwijzer) ----------
 // Vandaag tot middernacht, morgen vanaf het ingestelde uur (standaard 15.00, lokale tijd van de woning).
 function wastePlan() {
@@ -728,7 +747,7 @@ function home() {
     groups.map(g => `<span class="grp"><span class="when">${safe(g.when)}</span>` + g.types.map(x => `<span class="kind" style="--dot:${WASTE[x].lid}">${safe(WASTE[x].name)}</span>`).join('') + '</span>').join(''), 'wasteNote' + (kinds > 1 ? ' multi' : '')) : ''
   const binHit = groups.length ? button('modal:waste', 'Ophaaldag bekijken, ' + groups.map(d => d.when + ' ' + wasteNames(d.types)).join('; '), '', 'binHit') : ''
   return `<div class="phone front hasnav" style="--homeSky:${ui.wxTop || bar}"><div><div class="scroll pagescroll"><div class="land ${darkSky ? 'nightsky' : ''}" style="--sky:${ui.wxTop || bar}" data-wxland>
- <canvas class="wxCanvas" aria-hidden="true"></canvas>${yearLayer()}
+ <canvas class="wxCanvas" aria-hidden="true"></canvas>${yearLayer()}<div class="noteBox" aria-hidden="true"></div>
  <header class="homeHead">${pill}${note}</header>${binHit}
  <h1>Mijn woning</h1><p><span class="clock">${safe(loc)}${scene.unknown && !yearLabel() ? ' · weer onbekend' : ''}</span>${yearChip()}</p></div>
  <div class="dock">${banner()}${values(vals)}
@@ -2840,6 +2859,7 @@ function render() {
   if (oldFx && newFx && oldFx.dataset.key === newFx.dataset.key) newFx.replaceWith(oldFx)
   syncWeather()
   syncYear()
+  syncMusicNotes()
   syncMediaDetail()
   if (mpFocus && mp.el?.contains(mpFocus)) mpFocus.focus({ preventScroll: true })
   if (rollFocus) main.querySelector('.rollbar')?.focus({ preventScroll: true })
