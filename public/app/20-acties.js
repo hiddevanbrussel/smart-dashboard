@@ -144,8 +144,8 @@ on(['nav'], arg => {
   if (arg === 'home' || arg === 'more') return go(arg)
   const it = NAV_ITEMS[arg]
   if (!it) return
-  if (arg === 'climate') ui.lightFilter = 'climate'
-  else if (arg === 'devices' && ui.lightFilter === 'climate') ui.lightFilter = 'all'
+  if (arg === 'climate') { ui.devRoom = ''; ui.devCat = 'climate' }
+  else if (arg === 'devices' && ui.devCat === 'climate') ui.devCat = ''
   if (ui.page === it.page) return render()
   return go(it.page)
 })
@@ -174,15 +174,56 @@ on(['sky'], () => { const isNight = main.querySelector('.land .sky')?.src.includ
 // Lampen
 on(['toggle'], arg => act('toggle', () => call('POST', '/api/light', { entity_id: arg, action: 'toggle' })))
 on(['light'], arg => { ui.light = arg; return go('light') })
-on(['lfilter'], (arg, kind, a) => {
-  // Gekozen kamer schuift naar links in de balk; Alles zet de balk terug. Wisselen stuurt geen opdrachten.
-  const rail = main.querySelector('.scrolltags')
-  const tagEl = main.querySelector(`.tag[data-action="${CSS.escape(a)}"]`)
-  if (rail) { ui.tagFrom = rail.scrollLeft; ui.tagX = arg === 'all' || !tagEl ? 0 : rail.scrollLeft + (tagEl.getBoundingClientRect().left - rail.getBoundingClientRect().left) }
-  ui.lightFilter = arg; render(); main.querySelector('.scroll')?.scrollTo(0, 0)
-  main.querySelector(`.tag[data-action="lfilter:${CSS.escape(arg)}"]`)?.focus({ preventScroll: true })
-  return
+// Apparaten: kamermenu (titel), categorie (één tegelijk, nogmaals = wissen), Categorieën aanpassen. Filteren stuurt nooit opdrachten.
+const devTop = () => main.querySelector('.scroll')?.scrollTo(0, 0)
+function devRail(key) {
+  // Gekozen categorie vloeiend in beeld (midden van de rij); rij blijft staan bij live updates (ui.tagX).
+  const rail = main.querySelector('.devCats'), el = key && main.querySelector(`.devCat[data-action="devcat:${CSS.escape(key)}"]`)
+  if (!rail) return
+  ui.tagFrom = rail.scrollLeft
+  ui.tagX = el ? Math.max(0, rail.scrollLeft + (el.getBoundingClientRect().left - rail.getBoundingClientRect().left) - (rail.clientWidth - el.offsetWidth) / 2) : rail.scrollLeft
+}
+on(['devmenu'], () => {
+  ui.devMenu = !ui.devMenu
+  render()
+  if (ui.devMenu) main.querySelector('.devMenu [aria-checked=true]')?.focus({ preventScroll: true })
+  else main.querySelector('.devTitle')?.focus({ preventScroll: true })
 })
+on(['devroom'], arg => {
+  ui.devMenu = false
+  ui.devRoom = arg
+  // Categorie blijft als die in de nieuwe kamer voorkomt; anders vervalt hij (lightsPage zet ui.devCat via Filters.select).
+  ui.tagX = 0; ui.tagFrom = null
+  render(); devTop()
+  main.querySelector('.devTitle')?.focus({ preventScroll: true })
+})
+on(['devcat'], (arg, kind, a) => {
+  ui.devCat = ui.devCat === arg ? '' : arg
+  devRail(ui.devCat)
+  render(); devTop()
+  main.querySelector(`[data-action="${CSS.escape(a)}"]`)?.focus({ preventScroll: true })
+})
+on(['devmove'], arg => {
+  const [k, dir] = arg.split(':'), d = ui.devDraft, i = d?.order.indexOf(k)
+  if (!d || i < 0) return
+  const j = i + Number(dir)
+  if (j < 0 || j >= d.order.length) return
+  d.order.splice(i, 1); d.order.splice(j, 0, k)
+  render()
+  main.querySelector(`[data-action="devmove:${CSS.escape(k)}:${dir}"]:not(:disabled), [data-action="devmove:${CSS.escape(k)}:${-dir}"]`)?.focus({ preventScroll: true })
+})
+on(['devshow'], arg => {
+  const d = ui.devDraft
+  if (!d) return
+  d.hidden = d.hidden.includes(arg) ? d.hidden.filter(x => x !== arg) : [...d.hidden, arg]
+  render()
+})
+on(['devreset'], () => { ui.devDraft = Filters.preferences(); render() })
+on(['devcancel'], () => { ui.devDraft = null; ui.modal = null; render() })
+on(['devsave'], () => act('devsave', async () => {
+  const r = await call('PUT', '/api/devfilters', { prefs: ui.devDraft })
+  ui.devPrefs = r.prefs; ui.devDraft = null; ui.modal = null
+}, 'Categorieën bewaard'))
 on(['areamove'], arg => {
   const i = arg.lastIndexOf(':'), id = arg.slice(0, i), dir = Number(arg.slice(i + 1))
   const ids = lightAreas().map(x => x.id).filter(x => x !== '_none'), at = ids.indexOf(id), to = at + dir
@@ -308,7 +349,7 @@ on(['cmd'], (arg, kind, a) => {
   return act(a, () => call('POST', '/api/robot/command', { action: arg }))
 })
 on(['cmdok'], arg => { ui.modal = null; return act('cmd:' + arg, () => call('POST', '/api/robot/command', { action: arg })) })
-on(['modal'], arg => { ui.modal = { type: arg }; return render() })
+on(['modal'], arg => { if (arg === 'devcats') ui.devDraft = null; ui.modal = { type: arg }; return render() })
 on(['housepick'], arg => { ui.houseQuery = ''; ui.modal = { type: 'housepick', id: arg }; if (!ui.houseCfg) houseLoad(); return render() })
 on(['houseset'], arg => houseSet(arg.split(':')[0], arg.split(':')[1] || ''))
 on(['housestyle'], (arg, kind, a, r) => act(a, async () => { const r = await call('POST', '/api/house/style', { style: arg }); if (S.house) S.house.style = r.style }))

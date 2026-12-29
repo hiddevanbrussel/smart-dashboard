@@ -47,9 +47,9 @@ const ROOT = path.join(__dirname, '..'), PORT = 8097, URL = 'http://127.0.0.1:' 
   await p.click('[data-action="lightfind"]'); await p.keyboard.type('koffie'); await p.waitForTimeout(200)
   ok('zoeken: alleen Koffiecorner', await p.evaluate(() => [...document.querySelectorAll('.lightTile b')].map(b => b.textContent).join() === 'Koffiecorner'))
   ok('zoeken: invoer houdt focus', await p.evaluate(() => document.activeElement?.dataset.field === 'lightq'))
-  await p.evaluate(() => handle('lfilter:woonkamer')); await p.waitForTimeout(200)
+  await p.evaluate(() => handle('devroom:woonkamer')); await p.waitForTimeout(200)
   ok('zoeken + kamer zonder treffer: lege melding', await p.evaluate(() => !!document.querySelector('.lempty') && !document.querySelector('.lightTile')))
-  await p.evaluate(() => { handle('lfilter:all'); handle('lightfind') }); await p.waitForTimeout(200)
+  await p.evaluate(() => { handle('devroom:'); handle('lightfind') }); await p.waitForTimeout(200)
   ok('zoeken sluiten: alles weer zichtbaar', await p.evaluate(() => document.querySelectorAll('.lightTile').length > 8 && !ui.lightQuery))
   // Details uit een gescrolde lijst: geen opdrachten bij openen/sluiten, scrollpositie en focus terug.
   await p.evaluate(() => { document.querySelector('.tScroll').scrollTop = 260 }); await p.waitForTimeout(200)
@@ -171,7 +171,7 @@ const ROOT = path.join(__dirname, '..'), PORT = 8097, URL = 'http://127.0.0.1:' 
   if (loc === 'en-GB') {
    await p.evaluate(() => go('lights')); await p.waitForTimeout(500)
    const t = await p.evaluate(() => ({ sum: document.querySelector('.lightsPage header p, .lightsPage .sub, .lightsPage small')?.textContent || '', body: document.body.innerText }))
-   ok('en-GB: Apparaten in het Engels', /lights on|All off/.test(t.body) && !/lampen aan|spelers aan/.test(t.body))
+   ok('en-GB: Apparaten in het Engels', /Lights/.test(t.body) && /\d+ on\b/.test(t.body) && !/Lampen|\d+ aan\b|deels onbekend/.test(t.body))
    ok('en-GB: kamernaam uit Home Assistant blijft', /Keuken/.test(t.body))
    await p.evaluate(() => go('more')); await p.waitForTimeout(400)
    ok('en-GB: Meer heeft geen taalinstelling', !/Language|Taal/.test(await p.evaluate(() => document.body.innerText)))

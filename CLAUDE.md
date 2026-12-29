@@ -90,6 +90,13 @@ Volledige thuisapp: Node-server (geen npm-pakketten) plus een app in de browser.
 - Acties: `20-acties.js` heeft de opzoeklijst `ACTIONS`; voeg een actie toe met `on(['soort'], (arg, kind, a, r) => …)`. Keukenacties (`kc…`) gaan via `kitchenAction()`. `handle(a)` zoekt alleen op.
 - Volgorde: 01 basis · 02 agenda · 03 thuis · 04 lagen op de woning · 05 woning pro · 06 camera's · 07 afval · 08 tablet · 09 verlichting · 10 muziek · 11 klimaat · 12 keuken · 13 rolluiken · 14 mediadetail · 15 kamers · 16 energie · 17 robot · 18 instellingen · 19 weergave (render) · 20 acties · 21 haptiek · 22 start (gebeurtenissen).
 
+## Apparaten-filters (pakket Apparaten-Filters)
+- `public/filters.js` (uit het pakket, global `Filters`): `select(records, {room, category, query, prefs})` → `{active, items, chips}`; `preferences()`, `labels`, `keys`. Puur, zonder DOM. Unit: `node test/filters.cjs`.
+- `09-verlichting.js`: `devRecords(lightAreas())` (één record per kaart, stabiele ids; `devCategory`/`devValue`, onbekend/onbereikbaar = null). `lightsPage()`: titelknop met kamermenu (`devmenu`, `devroom:<area_id|leeg>`), één rij `.devCats` (`devcat:<key>`, nogmaals = wissen), zoeken (mobiel en tablet), EN-combinatie; enkele kamer zonder kamerkop; lege status.
+- State: `ui.devRoom`, `ui.devCat`, `ui.devMenu`, `ui.devPrefs`, `ui.devDraft`. Rij-scroll via het bestaande `ui.tagX`-mechanisme (`devRail`). Escape/Tab sluit het menu, pijltjes lopen erdoor.
+- Wijzig → Categorieën aanpassen (`modal:devcats`, `devmove`, `devshow`, `devreset`, `devcancel`, `devsave`). Opslag per aanmelding: `GET/PUT /api/devfilters` (`store.data.devFilters[navKey]`).
+- Menuknop Klimaat (nav `climate`) zet `ui.devCat = 'climate'`. Test: `node test/apparaten.cjs` (36 controles, poort 8095).
+
 ## Lampvenster in twee schermen
 - `lampControls`: als `lampExtras` iets oplevert (warmte, kleur, combinaties, scène) → `.lampPager` (scroll-snap, vegen) met panes Licht | Kleur en sfeer en `.segc.lpTabs` (actie `lpane:n`, uitgesloten van GLIDE). `ui.lampPane` onthoudt het scherm over verversingen (render zet scrollLeft terug), reset bij `lamp:` openen. Zonder extra's één scherm zoals vroeger.
 

@@ -5,7 +5,7 @@
 const main = document.querySelector('main')
 let S = null // momentopname van de server
 let skew = 0 // verschil tussen serverklok en browserklok
-const ui = { page: 'home', back: [], energy: { period: 'day', offset: 0, data: null, key: '', error: '' }, modal: null, toast: null, sel: null, map: null, mapLoading: '', run: {}, month: false, sky: null, draft: null, light: '', form: null, entities: null, busy: '', offline: false, dragging: false, dirty: false, login: false, loginError: '', lightFilter: 'all', lightEdit: false, lampDrag: null, lastBri: {} }
+const ui = { page: 'home', back: [], energy: { period: 'day', offset: 0, data: null, key: '', error: '' }, modal: null, toast: null, sel: null, map: null, mapLoading: '', run: {}, month: false, sky: null, draft: null, light: '', form: null, entities: null, busy: '', offline: false, dragging: false, dirty: false, login: false, loginError: '', devRoom: '', devCat: '', devMenu: false, devPrefs: null, devDraft: null, lightEdit: false, lampDrag: null, lastBri: {} }
 // Na trekken-om-te-vernieuwen terug naar dezelfde hoofdpagina.
 try { const pg = sessionStorage.getItem('sage-page'); sessionStorage.removeItem('sage-page'); if (['home', 'lights', 'energy', 'robot', 'more', 'agenda'].includes(pg)) ui.page = pg } catch {}
 

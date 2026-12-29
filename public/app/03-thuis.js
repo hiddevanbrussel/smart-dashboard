@@ -26,7 +26,7 @@ const navDock = () => ['home', ...navChoices(), 'more']
 function navKeyOf(page) {
   const dock = navDock()
   const k = page === 'home' ? 'home' : page === 'more' ? 'more'
-    : page === 'lights' || page === 'room' || page === 'light' ? (ui.lightFilter === 'climate' && dock.includes('climate') ? 'climate' : 'devices')
+    : page === 'lights' || page === 'room' || page === 'light' ? (ui.devCat === 'climate' && dock.includes('climate') ? 'climate' : 'devices')
     : page === 'music' ? 'music' : page === 'energy' ? 'energy' : page === 'robot' ? 'vacuum' : page === 'agenda' || page === 'agschool' ? 'calendar' : 'more'
   return dock.includes(k) ? k : 'more'
 }

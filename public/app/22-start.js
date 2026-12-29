@@ -14,6 +14,19 @@ main.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'password') handle('login')
 })
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.modal) closeModal() })
+// Kamermenu op Apparaten: Escape sluit, pijltjes lopen door de keuzes (focus blijft in het menu).
+document.addEventListener('keydown', e => {
+  if (!ui.devMenu || ui.modal) return
+  // Escape of Tab: menu dicht, focus terug op de titel.
+  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); return handle('devmenu') }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+  const items = [...main.querySelectorAll('.devMenu [role=menuitemradio]')]
+  if (!items.length) return
+  e.preventDefault()
+  const i = items.indexOf(document.activeElement), n = items.length
+  items[((i < 0 ? 0 : i + (e.key === 'ArrowDown' ? 1 : -1)) + n) % n].focus()
+})
+
 // Sluiten herstelt de focus op de tegel waar de bediening vandaan kwam (filter en scroll blijven staan).
 function closeModal() {
   const from = ['lamp', 'lampicon', 'cover', 'climate', 'kitchen', 'camera'].includes(ui.modal?.type) ? ui.lampFrom : null

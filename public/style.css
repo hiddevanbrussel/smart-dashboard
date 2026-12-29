@@ -2341,3 +2341,58 @@ h4 .hpCount{display:inline;font-weight:400;opacity:.6;margin-left:2cqw;font-size
 .lpTabs{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:max(9cqw,calc(env(safe-area-inset-top) + 7cqw));width:min(64cqw,300px)}
 .dark .lpTabs{background:#ffffff14}
 .dark .lpTabs button{color:#ffffffb3}.dark .controls .lpTabs [aria-checked=true]{background:#ffffff2b;color:#fff;box-shadow:none}
+
+/* ---------- Apparaten: kamermenu in de titel en categoriefilters (ontwerp 'Apparaten-filters') ---------- */
+.lightsPage .devHead h1{min-width:0;flex:1 1 auto}
+.devTitle{pointer-events:auto;display:flex;align-items:center;gap:1.6cqw;max-width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer}
+.devTitle span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.devTitle .devChev{flex:none;width:5.4cqw;height:5.4cqw;max-width:24px;max-height:24px;transition:transform .2s}
+.devTitle[aria-expanded=true] .devChev{transform:rotate(180deg)}
+.devHead .headBtns{display:flex;align-items:center;gap:2cqw;flex:none}
+.lightsPage .lightEdit.on{background:var(--accent);color:var(--onAccent);border-color:transparent}
+.devHead h1,.devHead .headBtns{position:relative;z-index:2}
+.devShade{position:fixed;inset:0;z-index:1;border:0;padding:0;margin:0;background:#0d081b33;cursor:default}
+body:not(.dark) .devShade{background:#3a1f4a1a}
+.devMenu{position:absolute;z-index:3;top:calc(100% - 1.5cqw);left:5.6cqw;width:min(72cqw,300px);max-height:62vh;overflow:auto;padding:1cqw 4cqw;border-radius:22px;background:#361d39f5;border:1px solid #ffffff2e;box-shadow:0 18px 38px #12071888;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);animation:devPop .16s ease-out}
+body:not(.dark) .devMenu{background:#fffffff2;border-color:color-mix(in srgb,var(--brand) 18%,transparent);box-shadow:0 18px 38px #3a1f4a33}
+@keyframes devPop{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+@media(prefers-reduced-motion:reduce){.devMenu{animation:none}.devTitle .devChev{transition:none}}
+.devMenu button{display:flex;align-items:center;justify-content:space-between;gap:3cqw;width:100%;min-height:48px;padding:0 1cqw;border:0;border-bottom:1px solid #ffffff1f;border-radius:0;background:none;color:inherit;font:inherit;font-size:4.3cqw;text-align:left}
+body:not(.dark) .devMenu button{border-bottom-color:color-mix(in srgb,var(--brand) 12%,transparent)}
+.devMenu button:last-child{border-bottom:0}
+.devMenu button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.devMenu button svg{flex:none;width:20px;height:20px;color:var(--brandInkD,#f69fde)}
+body:not(.dark) .devMenu button svg{color:var(--brand)}
+.devMenu button[aria-checked=true]{font-weight:600}
+.devMenu button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:10px}
+/* Eén rij categorieën: gekleurd pictogram, naam en korte status. Scrollt horizontaal, schuift met de lijst mee. */
+.lightsPage .devBar{margin:0 -5.6cqw;padding:0}
+.lightsPage .devCats{gap:2cqw;padding:.5cqw 5.6cqw;scroll-padding:0 5.6cqw}
+.lightsPage .devCat,.lightsPage .devCat[aria-pressed=true]{flex:none;display:flex;align-items:center;gap:2.2cqw;min-height:50px;padding:1.8cqw 4cqw 1.8cqw 3.4cqw;border-radius:40px;text-align:left;font-size:3.7cqw;font-weight:600;line-height:1.2;background:#ffffff11;color:inherit;box-shadow:inset 0 0 0 1px #ffffff12}
+body:not(.dark) .lightsPage .devCat{background:#fff9;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 14%,transparent)}
+.lightsPage .devCat i{display:grid;place-items:center;color:var(--tone)}
+body:not(.dark) .lightsPage .devCat i{color:color-mix(in srgb,var(--tone) 70%,#3a1f4a)}
+.lightsPage .devCat svg{width:20px;height:20px}
+.lightsPage .devCat span,.lightsPage .devCat[aria-pressed=true] span{display:flex;flex-direction:column;align-items:flex-start;background:none;padding:0;margin:0;min-width:0;color:inherit;border-radius:0}
+.lightsPage .devCat small{font-size:3.3cqw;font-weight:500;opacity:.75;white-space:nowrap}
+.lightsPage .devCat[aria-pressed=true]{background:#603154;box-shadow:inset 0 0 0 1.5px #f4aad9;color:#fff}
+body:not(.dark) .lightsPage .devCat[aria-pressed=true]{background:var(--brand);box-shadow:none;color:var(--onAccent)}
+body:not(.dark) .lightsPage .devCat[aria-pressed=true] i{color:#fff}
+.lightsPage .devCat[aria-pressed=true] small,body:not(.dark) .lightsPage .devCat[aria-pressed=true] small{opacity:1;color:inherit}
+.lightsPage .devCat:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.lightsPage .lsearch{margin-top:3cqw}
+/* Categorieën aanpassen */
+.devCatList .devCatRow{gap:2cqw}
+.devCatName{flex:1;display:flex;align-items:center;gap:3cqw;min-width:0}
+.devCatName i{display:grid;place-items:center;color:var(--tone)}
+.devCatName svg{width:22px;height:22px}
+.devCatRow .devMove{width:44px;height:44px;min-width:44px}
+.devCatRow .devMove:disabled{opacity:.3}
+.devCatBtns{display:flex;flex-wrap:wrap;gap:2.4cqw;justify-content:flex-end;margin-top:4cqw}
+.devCatBtns .chip{min-height:44px}
+/* Tablet: zelfde logica, ruimere knoppen; menu en rij volgen het bestaande raster. */
+.phone.tab .lightsPage .devCat,.phone.tab.lightsPage .devCat{font-size:15px;min-height:52px;padding:8px 18px 8px 14px;gap:9px}
+.phone.tab.lightsPage .devCat small{font-size:13px}
+.phone.tab.lightsPage .devMenu{width:300px;left:24px}
+.phone.tab.lightsPage .devMenu button{font-size:16px}
+.phone.tab.lightsPage .devTitle .devChev{width:22px;height:22px}

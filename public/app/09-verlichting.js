@@ -48,3 +48,137 @@ const isActive = d => isKitchen(d) ? ['run', 'heat', 'ready', 'pause', 'action']
 const litCount = list => list.filter(l => !isMedia(l) && !isCover(l) && !isClimate(l) && !isKitchen(l) && isActive(l)).length
 // Rolluiken tellen niet mee als 'aan': de lampenteller (en spelers) blijft apart.
 const activeCount = list => list.filter(d => !isCover(d) && isActive(d)).length
+
+// ---------- Apparaten: filters op kamer en categorie ----------
+// Eén record per zichtbare kaart (stabiel id, kamer-id, categorie, waarde). Onbekend of onbereikbaar = null.
+function devCategory(d) {
+  if (isClimate(d)) return 'climate'
+  if (isKitchen(d)) return 'appliances'
+  if (isCamera(d)) return 'cameras'
+  if (isCover(d)) return 'covers'
+  if (isMedia(d)) return 'media'
+  if (d.id.startsWith('switch.')) return 'switches'
+  if (d.id.startsWith('light.')) return 'lights'
+  return ''
+}
+function devValue(d, cat) {
+  if (!S.ha.connected) return null
+  switch (cat) {
+    case 'climate': return Number.isFinite(d.current) ? d.current : null
+    case 'appliances': return d.state === 'unavailable' || d.phase === 'gone' ? null : isActive(d)
+    case 'cameras': return d.online === true ? true : d.online === false ? false : null
+    case 'covers': return coverGone(d) ? null : Number.isFinite(d.position) ? d.position : d.state === 'closed' ? 0 : d.state === 'open' ? 100 : null
+    case 'media': return lampGone(d) ? null : ['playing', 'buffering'].includes(d.state)
+    default: return lampGone(d) ? null : d.state === 'on'
+  }
+}
+function devRecords(areas) {
+  const seen = new Set(), out = []
+  for (const a of areas) for (const d of a.lights) {
+    if (seen.has(d.id)) continue
+    seen.add(d.id)
+    const category = devCategory(d)
+    out.push({ id: d.id, room: a.id, roomName: a.name, name: d.name, category, value: category ? devValue(d, category) : null })
+  }
+  return out
+}
+// Zichtbaarheid en volgorde van de categorieën: per aanmelding op de server (/api/devfilters).
+const devPrefs = () => Filters.preferences(ui.devPrefs || {})
+function devPrefsLoad() {
+  if (ui.devPrefsAt) return
+  ui.devPrefsAt = Date.now()
+  call('GET', '/api/devfilters').then(r => { ui.devPrefs = r.prefs || {}; render() }).catch(() => { ui.devPrefsAt = 0 })
+}
+const DEV_TONE = { climate: '#5ad4f4', lights: '#ffda54', security: '#6ce5be', media: '#edacd9', covers: '#c8bcff', cameras: '#83d2ff', appliances: '#98e4c4', vacuum: '#d8b7ef', switches: '#ffc59e' }
+const DEV_CHEVRON = '<svg class="devChev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+const DEV_SVG = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'
+function devGlyph(key) {
+  switch (key) {
+    case 'climate': return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12C3 9 8 0 12 3Q15 5 12 12C15 3 24 8 21 12Q19 15 12 12C21 15 16 24 12 21Q9 19 12 12C9 21 0 16 3 12Q5 9 12 12"/></svg>'
+    case 'lights': return icon('bulb')
+    case 'security': return icon('lock')
+    case 'media': return icon('music')
+    case 'covers': return DEV_SVG('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M4 12h16M4 16h16"/>')
+    case 'cameras': return CAM_ICON.cctv
+    case 'appliances': return KITCHEN_ICON.dishwasher
+    case 'vacuum': return DEV_SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="2.5"/><path d="M7 16h10"/>')
+    case 'switches': return icon('plug')
+    default: return ''
+  }
+}
+// Categorieën aanpassen (Wijzig): tonen/verbergen en volgorde, met Bewaar, Annuleer en Herstel standaard.
+function devCatsSheet() {
+  const d = ui.devDraft ||= devPrefs()
+  const rows = d.order.map((k, i) => `<div class="row devCatRow"><span class="devCatName"><i aria-hidden="true" style="--tone:${DEV_TONE[k]}">${devGlyph(k)}</i>${safe(Filters.labels[k])}</span>` +
+    button('devmove:' + k + ':-1', Filters.labels[k] + ' omhoog', icon('up'), 'agBtn devMove', i ? '' : 'disabled') +
+    button('devmove:' + k + ':1', Filters.labels[k] + ' omlaag', icon('down'), 'agBtn devMove', i < d.order.length - 1 ? '' : 'disabled') +
+    `<button role="switch" class="switch" aria-label="${safe(Filters.labels[k])} tonen" aria-checked="${!d.hidden.includes(k)}" data-action="devshow:${k}"></button></div>`).join('')
+  return `<header><h3>Categorieën</h3>${button('devcancel', 'Annuleer', icon('close'))}</header><p class="notice">Kies welke filterknoppen je ziet en in welke volgorde. Verborgen categorieën blijven gewoon in de lijst staan.</p><div class="box devCatList">${rows}</div><div class="devCatBtns">${button('devreset', 'Herstel standaard', 'Herstel standaard', 'chip')}${button('devcancel', 'Annuleer', 'Annuleer', 'chip')}${button('devsave', 'Bewaar', 'Bewaar', 'chip primary', ui.busy ? 'disabled' : '')}</div>`
+}
+
+function lightsPage() {
+  devPrefsLoad()
+  if (!S.ha.configured) return frame('', topbar('Apparaten', false), '<div class="box">Stel HA_URL en HA_TOKEN in op de server om je lampen en spelers te tonen.</div>', 'lights')
+  const areas = lightAreas()
+  const all = areas.flatMap(a => a.lights)
+  const tablet = isTablet(), edit = ui.lightEdit
+  // Filters (ontwerp 'Apparaten-filters'): kamer via de titel, één categorie in de rij eronder, zoeken. Alles samen (EN).
+  if (ui.devRoom && !areas.some(a => a.id === ui.devRoom)) ui.devRoom = ''
+  const res = Filters.select(devRecords(areas), { room: ui.devRoom, category: ui.devCat, query: ui.lightSearch ? ui.lightQuery || '' : '', prefs: devPrefs() })
+  ui.devCat = res.active
+  const keep = new Set(res.items.map(x => x.id))
+  const filtered = !!(res.active || (ui.lightSearch && (ui.lightQuery || '').trim()))
+  const shown = areas.filter(a => !ui.devRoom || a.id === ui.devRoom).map(a => ({ ...a, lights: a.lights.filter(l => keep.has(l.id)) })).filter(a => a.lights.length)
+  const roomName = ui.devRoom ? areas.find(a => a.id === ui.devRoom)?.name || 'Apparaten' : 'Apparaten'
+  const find = button('lightfind', ui.lightSearch ? 'Zoeken sluiten' : 'Zoeken', icon(ui.lightSearch ? 'close' : 'search'), 'agBtn' + (ui.lightSearch ? ' on' : ''), 'aria-expanded="' + !!ui.lightSearch + '"')
+  const editBtn = button('lightedit', edit ? 'Klaar met wijzigen' : 'Wijzig: namen, iconen en categorieën', edit ? 'Klaar' : 'Wijzig', 'lightEdit' + (edit ? ' on' : ''), (all.length ? '' : 'disabled ') + 'aria-pressed="' + edit + '"')
+  const title = `<button class="devTitle" data-action="devmenu" aria-haspopup="menu" aria-expanded="${!!ui.devMenu}" aria-label="Kamer kiezen, nu ${safe(ui.devRoom ? roomName : 'alle kamers')}"><span>${safe(roomName)}</span>${DEV_CHEVRON}</button>`
+  const menu = ui.devMenu ? `<button class="devShade" data-action="devmenu" tabindex="-1" aria-hidden="true"></button><div class="devMenu" role="menu" aria-label="Kamers">${[{ id: '', name: 'Alle kamers' }, ...areas].map(a => `<button role="menuitemradio" data-action="devroom:${safe(a.id)}" aria-checked="${(ui.devRoom || '') === a.id}"><span>${safe(a.name)}</span>${(ui.devRoom || '') === a.id ? icon('check') : ''}</button>`).join('')}</div>` : ''
+  let html = `<div class="lightsHead pageHead devHead"><h1>${title}</h1><div class="headBtns">${find}${editBtn}</div>${menu}</div>`
+  if (!S.ha.connected) html += '<p class="pageSub" aria-live="polite">Niet verbonden</p>'
+  if (res.chips.length) html += `<div class="filterbar devBar" role="group" aria-label="Filter op soort"><div class="scrolltags devCats">${res.chips.map(c => button('devcat:' + c.key, c.label + ', ' + c.status, `<i aria-hidden="true" style="--tone:${DEV_TONE[c.key]}">${devGlyph(c.key)}</i><span>${safe(c.label)}<small>${safe(c.status)}</small></span>`, 'tag devCat', 'aria-pressed="' + (res.active === c.key) + '"')).join('')}</div></div>`
+  if (ui.lightSearch) html += `<label class="mSearch lsearch">${icon('search')}<input type="search" data-field="lightq" placeholder="Zoek een apparaat of kamer" aria-label="Zoek een apparaat of kamer" value="${safe(ui.lightQuery || '')}"></label>`
+  if (edit) html += `<p class="lsummary">Tik op een apparaat om naam of icoon te wijzigen</p><div class="editTools">${areas.filter(x => x.id !== '_none').length > 1 && !ui.devRoom ? button('modal:areaorder', 'Volgorde van de kamers', icon('grip') + 'Volgorde van de kamers', 'areaOrderBtn') : ''}${button('modal:devcats', 'Categorieën aanpassen', icon('sliders') + 'Categorieën aanpassen', 'areaOrderBtn')}</div>`
+  else html += '<div class="lgap"></div>'
+  if (all.length && !shown.length) html += `<div class="box lempty" role="status">${filtered ? 'Geen apparaten gevonden' + ((ui.lightQuery || '').trim() && ui.lightSearch ? ` voor “${safe(ui.lightQuery.trim())}”` : '') + (ui.devRoom ? ' in deze kamer' : '') + '.' : 'Geen apparaten in deze kamer.'}</div>`
+  if (!all.length) html += '<div class="box">Geen lampen, spelers of rolluiken gevonden in Home Assistant.</div>'
+  for (const a of shown) {
+    // In één kamer staat de naam al in de titel: geen dubbele kop.
+    if (!ui.devRoom) {
+      const key = a.id !== '_none' && sceneKey(a.id)
+      html += `<h3 class="lgroup">${key && !edit ? button('room:' + a.id, a.name + ' openen', safe(a.name) + icon('arrow'), 'areaLink') : '<span>' + safe(a.name) + '</span>'}</h3>`
+    }
+    html += `<div class="lightGrid" role="group" aria-label="${safe(a.name)}">` + a.lights.map(l => {
+      if (isClimate(l)) return climTile(l, '', edit)
+      if (isKitchen(l)) return kitchenTile(l, { edit })
+      if (isCamera(l)) return camTile(l, { edit })
+      if (isCover(l)) {
+        // Rolluik: de hele tegel opent de bediening (nooit een snelle motoropdracht vanuit de lijst).
+        const gone = coverGone(l), open = isActive(l), text = edit ? 'Naam wijzigen' : coverText(l), go2 = edit ? 'lampicon:' + l.id : 'cover:' + l.id
+        const dis = gone && !edit ? ' disabled' : ''
+        return `<div class="lightTile cover" data-on="${open}" data-gone="${gone}" data-lamp="${safe(l.id)}">` +
+          button(go2, '', coverIcon(l), 'tileToggle', 'tabindex="-1" aria-hidden="true"' + dis) +
+          button(go2, (edit ? 'Naam wijzigen, ' : '') + a.name + ', ' + l.name + ', ' + text, `<span><b>${safe(l.name)}</b><small>${safe(text)}</small></span>`, 'tileOpen', 'aria-haspopup="dialog"' + dis) + '</div>'
+      }
+      if (isMedia(l)) {
+        const gone = lampGone(l), on = mediaOn(l), text = edit ? 'Naam wijzigen' : mediaText(l), quick = mediaQuick(l)
+        const qlabel = quick === 'play_pause' ? (l.state === 'playing' ? ' pauzeren' : ' afspelen') : on ? ' uitzetten' : ' aanzetten'
+        return `<div class="lightTile media" data-on="${on}" data-gone="${gone}" data-lamp="${safe(l.id)}">` +
+          button(edit ? 'lampicon:' + l.id : quick ? 'mediaact:' + l.id + ':' + quick : 'lamp:' + l.id, edit ? 'Naam wijzigen voor ' + l.name : l.name + qlabel, mediaIcon(l), 'tileToggle', (edit ? 'aria-haspopup="dialog"' : 'aria-pressed="' + on + '"') + (gone && !edit ? ' disabled' : '')) +
+          button(edit ? 'lampicon:' + l.id : 'lamp:' + l.id, (edit ? 'Naam wijzigen, ' : '') + a.name + ', ' + l.name + ', ' + text, `<span><b>${safe(l.name)}</b><small>${safe(text)}</small></span>`, 'tileOpen', 'aria-haspopup="dialog"' + (gone && !edit ? ' disabled' : '')) + '</div>'
+      }
+      const gone = lampGone(l), on = l.state === 'on' && !gone, text = edit ? 'Kies icoon' : lampTileState(l)
+      // Icoon = aan/uit (bij Wijzig: icoon kiezen); de rest van de tegel opent de bediening.
+      const dis = gone && !edit ? ' disabled' : ''
+      return `<div class="lightTile" data-on="${on}" data-gone="${gone}" data-lamp="${safe(l.id)}"${lampTint(l)}>` +
+        button(edit ? 'lampicon:' + l.id : 'lamptoggle:' + l.id, edit ? 'Icoon kiezen voor ' + l.name : l.name + (on ? ' uitzetten' : ' aanzetten'), lampIcon(l), 'tileToggle', (edit ? 'aria-haspopup="dialog"' : 'aria-pressed="' + on + '"') + dis) +
+        button(edit ? 'lampicon:' + l.id : 'lamp:' + l.id, (edit ? 'Naam en icoon wijzigen, ' : '') + a.name + ', ' + l.name + ', ' + text, `<span><b>${safe(l.name)}</b><small>${safe(text)}</small></span>`, 'tileOpen', 'aria-haspopup="dialog"' + dis) + '</div>'
+    }).join('') + '</div>'
+  }
+  const hidden = S.ha.lights.filter(l => l.hidden).length + (S.ha.media || []).filter(m => m.hidden).length + (S.ha.covers || []).filter(c => c.hidden).length + (S.ha.climates || []).filter(c => c.hidden).length
+  html += button('go:lampset', 'Kamers en apparaten kiezen', icon('sliders') + 'Kamers en apparaten kiezen' + (hidden ? '<small>' + hidden + ' verborgen</small>' : ''), 'chip wide')
+  // Tablet: hetzelfde raster en dezelfde tegels over de volle breedte (4 kolommen liggend, 3 staand), zonder zijpaneel.
+  if (tablet) return `<div class="phone tab tabPage lightsPage"><div class="tabUnit"><div class="tabScreen" ${ui.modal ? 'inert' : ''}><div class="scroll tScroll">${banner()}${html}</div>${nav('lights')}</div></div>${tabOverlay()}</div>`
+  return `<div class="phone lightsPage hasnav"><div ${ui.modal ? 'inert' : ''}><div class="scroll">${banner()}${html}</div>${nav('lights')}</div>${overlay()}</div>`
+}
+

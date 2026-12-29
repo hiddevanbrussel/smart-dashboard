@@ -94,6 +94,11 @@ function snapshot() {
     ...(house.homeFeatures().proHouse ? { house: houseSnap() } : {})
   }
 }
+const DEV_KEYS = ['climate', 'lights', 'security', 'media', 'covers', 'cameras', 'appliances', 'vacuum', 'switches']
+function devPrefsValid(p) {
+  const ok = a => Array.isArray(a) ? a.filter(k => DEV_KEYS.includes(k)) : []
+  return { order: [...new Set([...ok(p?.order), ...DEV_KEYS])], hidden: [...new Set(ok(p?.hidden))] }
+}
 function houseData() { return (store.data.house ||= { style: 'pro', mapping: {} }) }
 function houseSnap() {
   const h = houseData()
@@ -210,6 +215,8 @@ async function api(req, res, url) {
     if (!ha.connected) throw httpError(503, 'Home Assistant is niet verbonden')
     try { return send(res, 200, await agenda.week(url.searchParams.get('from') || '')) } catch (e) { throw e.status ? httpError(e.status, e.message) : e }
   }
+  // Apparaten-filters: welke categorieën en in welke volgorde, per aanmelding (zoals de menubalk).
+  if (route === 'GET /api/devfilters') return send(res, 200, { prefs: devPrefsValid((store.data.devFilters ||= {})[navKey(req)]) })
   if (route === 'GET /api/nav') {
     const saved = store.data.navs[navKey(req)]
     return send(res, 200, { items: navValid(saved) ? saved : NAV_DEFAULT, saved: navValid(saved), options: NAV_OPTIONS })
@@ -283,6 +290,15 @@ async function api(req, res, url) {
   }
 
   const body = await readJson(req)
+  if (route === 'PUT /api/devfilters') {
+    const p = body.prefs
+    if (!p || typeof p !== 'object' || !Array.isArray(p.order) || !Array.isArray(p.hidden) || [...p.order, ...p.hidden].some(k => !DEV_KEYS.includes(k))) throw httpError(400, 'Ongeldige categorieën')
+    const prefs = devPrefsValid(p)
+    ;(store.data.devFilters ||= {})[navKey(req)] = prefs
+    if (password) for (const k of Object.keys(store.data.devFilters)) if (!store.data.logins.some(l => l.hash === k)) delete store.data.devFilters[k]
+    store.save()
+    return send(res, 200, { prefs })
+  }
   if (route === 'PUT /api/nav') {
     if (!navValid(body.items)) throw httpError(400, 'Kies maximaal drie verschillende knoppen')
     store.data.navs[navKey(req)] = [...body.items]
