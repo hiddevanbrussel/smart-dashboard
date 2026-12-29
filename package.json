@@ -11,9 +11,12 @@
     "dev": "node dev/sim.cjs",
     "test": "node test/run.cjs",
     "icons": "node dev/make-icons.cjs",
-    "test:tablet": "node test/tablet.cjs"
+    "test:tablet": "node test/tablet.cjs",
+    "check:order": "node dev/check-order.cjs"
   },
   "devDependencies": {
-    "lucide-static": "^1.94.0"
+    "lucide-static": "^1.94.0",
+    "acorn": "^8.14.0",
+    "acorn-walk": "^8.3.4"
   }
 }

@@ -1574,6 +1574,10 @@ nav button svg.vacuum-icon{width:28px;height:28px}
 .musicPage .lightsHead.pageHead{justify-content:flex-start;gap:2.6cqw}
 .musicPage .lightsHead .mSpkBtn{margin-left:auto}
 .musicPage .lightsHead .mSpkBtn+.agBtn{margin-left:0}
+/* Speakerknop met naam (pil): icoon + gekozen speaker, afgekapt als hij te lang is. */
+.agBtn.mSpkPill{width:auto;max-width:46cqw;border-radius:22px;display:flex;align-items:center;gap:1.6cqw;padding:0 3.6cqw 0 3cqw;font:inherit;font-size:3.6cqw;font-weight:600}
+.agBtn.mSpkPill svg{flex:none;width:18px;height:18px}
+.agBtn.mSpkPill span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mRoomPick{margin:0 0 3cqw;width:100%;box-sizing:border-box}
 .mRoomPick select{text-align:left;text-align-last:left;max-width:none;font-size:16px}
 .mRoomPick>svg{width:18px;height:18px;flex:none}
