@@ -66,7 +66,7 @@ function energyPage() {
   }
   // Kop zoals bij Verlichting: grote titel, daaronder het verbruik van de gekozen periode.
   const sub = d && !d.empty ? kwh(d.totals.usage) + ' kWh · ' + d.label : ''
-  const head = `<div class="lightsHead pageHead"><h1>Energie</h1>${button('go:more', 'Instellingen', icon('settings'), 'agBtn')}</div>${sub ? '<p class="pageSub">' + sub + '</p>' : ''}`
+  const head = `<div class="lightsHead pageHead"><h1>Energie</h1></div>${sub ? '<p class="pageSub">' + sub + '</p>' : ''}`
   return frame('energy pageTop lightsPage energyPage', '', head + html, 'energy')
 }
 

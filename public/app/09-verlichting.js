@@ -133,7 +133,8 @@ function lightsPage() {
   const shown = areas.filter(a => !ui.devRoom || a.id === ui.devRoom).map(a => ({ ...a, lights: a.lights.filter(l => keep.has(l.id)) })).filter(a => a.lights.length)
   const roomName = ui.devRoom ? areas.find(a => a.id === ui.devRoom)?.name || 'Alle kamers' : 'Alle kamers'
   const find = button('lightfind', ui.lightSearch ? 'Zoeken sluiten' : 'Zoeken', icon(ui.lightSearch ? 'close' : 'search'), 'agBtn' + (ui.lightSearch ? ' on' : ''), 'aria-expanded="' + !!ui.lightSearch + '"')
-  const editBtn = button('lightedit', edit ? 'Klaar met wijzigen' : 'Wijzig: namen, iconen en categorieën', edit ? 'Klaar' : 'Wijzig', 'lightEdit' + (edit ? ' on' : ''), (all.length ? '' : 'disabled ') + 'aria-pressed="' + edit + '"')
+  // Wijzig als rond icoon (schuifjes); tijdens wijzigen een vinkje om af te ronden.
+  const editBtn = button('lightedit', edit ? 'Klaar met wijzigen' : 'Wijzig: namen, iconen en categorieën', icon(edit ? 'check' : 'sliders'), 'agBtn' + (edit ? ' on' : ''), (all.length ? '' : 'disabled ') + 'aria-pressed="' + edit + '"')
   // Titel 'Apparaten ⌄' is de kiezer en blijft altijd kort; de gekozen kamer staat eronder (lange kamernamen passen zo).
   const title = `<button class="devTitle" data-action="devmenu" aria-haspopup="menu" aria-expanded="${!!ui.devMenu}" aria-label="Kamer kiezen, nu ${safe(ui.devRoom ? roomName : 'alle kamers')}"><span>Apparaten</span>${DEV_CHEVRON}</button>`
   const sub = ui.devRoom ? `<button class="devRoomName" data-action="devmenu" tabindex="-1" aria-hidden="true">${safe(roomName)}</button>` : ''
