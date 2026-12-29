@@ -192,6 +192,7 @@ on(['vacact'], (arg, kind, a) => {
   return act(a, () => call('POST', '/api/vacuum', { entity_id: id, action: how }))
 })
 on(['vacuum'], arg => { ui.modal = { type: 'vacuum', id: arg }; render() })
+on(['devlampset'], () => { ui.devMenu = false; go('lampset') })
 on(['devmenu'], () => {
   ui.devMenu = !ui.devMenu
   render()

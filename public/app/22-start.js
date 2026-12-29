@@ -20,7 +20,7 @@ document.addEventListener('keydown', e => {
   // Escape of Tab: menu dicht, focus terug op de titel.
   if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); return handle('devmenu') }
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-  const items = [...main.querySelectorAll('.devMenu [role=menuitemradio]')]
+  const items = [...main.querySelectorAll('.devMenu [role^=menuitem]')]
   if (!items.length) return
   e.preventDefault()
   const i = items.indexOf(document.activeElement), n = items.length
