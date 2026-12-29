@@ -178,6 +178,7 @@ function receive(data) {
   bellTick()
   camForget()
   houseReceive()
+  printerTick()
   requestRender()
 }
 

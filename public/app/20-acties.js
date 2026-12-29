@@ -15,6 +15,7 @@ function go(page, push = true) {
     call('GET', '/api/ha/entities').then(list => { ui.entities = list; render() }).catch(e => toast(e.message, 'error'))
   }
   if (page === 'houseset') houseLoad()
+  if (page === 'printers') { ui.prDraft = null; printersLoad() }
   if (page === 'events') call('POST', '/api/read', {}).catch(() => {})
   if (page === 'navedit') { ui.nav.draft = [...navChoices()]; ui.nav.error = '' }
   if (page === 'agendaset') ui.form = { cals: Object.fromEntries(agConfigs().map(c => [c.id, { ...c }])), order: agConfigs().map(c => c.id) }
@@ -192,6 +193,43 @@ on(['vacact'], (arg, kind, a) => {
   return act(a, () => call('POST', '/api/vacuum', { entity_id: id, action: how }))
 })
 on(['vacuum'], arg => { ui.modal = { type: 'vacuum', id: arg }; render() })
+// 3D-printer: detail, wijzigen (naam, kamer, kaartgrootte, automatisch in Favorieten) en bediening met bevestiging.
+on(['printer'], arg => { ui.prConfirm = null; ui.prError = null; ui.lampFrom = 'printer.' + arg; ui.modal = { type: 'printer', id: arg }; render() })
+on(['printerset'], arg => { ui.prName = null; ui.prArea = null; ui.prAuto = null; ui.modal = { type: 'printerset', id: arg }; render() })
+on(['prsize'], (arg, kind, a) => { const [k, v] = arg.split(':'); return act(a, async () => { S.settings = await call('PUT', '/api/settings', { cardSizes: { ...(S.settings.cardSizes || {}), ['printer.' + k]: v } }) }) })
+on(['prauto'], arg => { const p = printers().find(x => x.key === arg); ui.prAuto = !(ui.prAuto ?? p?.auto); render(); main.querySelector('[data-action="prauto:' + CSS.escape(arg) + '"]')?.setAttribute('aria-checked', String(ui.prAuto)) })
+on(['prsave'], (arg, kind, a) => act(a, async () => {
+  const r = await call('GET', '/api/printers')
+  const list = r.printers.map(p => p.id !== arg ? p : { ...p, name: (ui.prName ?? p.name).trim() || p.name, areaId: ui.prArea ?? p.areaId, auto: ui.prAuto ?? p.auto })
+  await call('PUT', '/api/printers', { printers: list })
+  ui.prName = null; ui.prArea = null; ui.prAuto = null; ui.modal = null
+}, 'Opgeslagen'))
+on(['prask'], arg => { const [key, action] = arg.split(':'); ui.prError = null; ui.prConfirm = { key, action, jobId: printers().find(p => p.key === key)?.jobId }; render(); main.querySelector('[data-action="prcancel"]')?.focus() })
+on(['prcancel'], () => { ui.prConfirm = null; render() })
+on(['prgo'], async () => {
+  const c = ui.prConfirm
+  if (!c || ui.prBusy) return
+  ui.prBusy = c.key; ui.prConfirm = null; render()
+  try { await call('POST', '/api/printer/command', { printer: 'printer.' + c.key, action: c.action, jobId: c.jobId, confirmed: true }) }
+  catch (e) { ui.prError = { key: c.key, msg: e.message === 'Print of status gewijzigd' ? 'De print of de status is intussen veranderd. Er is niets verstuurd.' : e.message } }
+  ui.prBusy = null; render()
+})
+on(['predit'], arg => { const p = ui.prCfg?.printers.find(x => x.id === arg); if (!p) return; ui.prDraft = JSON.parse(JSON.stringify({ ...p, fields: p.fields || {}, statusMap: p.statusMap || {}, actions: p.actions || {} })); render(); main.querySelector('.scroll')?.scrollTo(0, 0) })
+on(['prsuggest'], (arg, kind, a) => act(a, async () => {
+  const s = await call('GET', '/api/printers/suggest?e=' + encodeURIComponent(ui.prNewState))
+  const used = new Set((ui.prCfg?.printers || []).map(p => p.id))
+  let id = prSlug(s.name), n = 2; while (used.has(id)) id = prSlug(s.name) + '_' + n++
+  ui.prDraft = { isNew: true, id, name: s.name || '3D-printer', areaId: s.areaId || '', auto: true, fields: s.fields, statusMap: s.statusMap, camera: s.camera || '', actions: s.actions || {} }
+  main.querySelector('.scroll')?.scrollTo(0, 0)
+}))
+on(['prdauto'], () => { ui.prDraft.auto = !ui.prDraft.auto; render() })
+on(['prdcancel'], () => { ui.prDraft = null; render() })
+on(['prdelete'], (arg, kind, a) => act(a, async () => { const list = ui.prCfg.printers.filter(p => p.id !== ui.prDraft.id); await call('PUT', '/api/printers', { printers: list }); ui.prDraft = null; printersLoad() }, 'Printer verwijderd'))
+on(['prdsave'], (arg, kind, a) => act(a, async () => {
+  const d = ui.prDraft, { isNew, ...p } = d
+  const list = (ui.prCfg.printers || []).filter(x => x.id !== d.id).concat([p])
+  await call('PUT', '/api/printers', { printers: list }); ui.prDraft = null; printersLoad()
+}, 'Printer opgeslagen'))
 on(['devlampset'], () => { ui.devMenu = false; go('lampset') })
 on(['devmenu'], () => {
   ui.devMenu = !ui.devMenu
@@ -375,7 +413,7 @@ on(['fav'], (arg, kind, a) => {
   if (what === 'robot') return act(a, () => call('POST', '/api/robot/command', { action: how === 'pause' ? 'pause' : 'start' }))
   return
 })
-on(['camera'], arg => { ui.lampFrom = arg; ui.modal = { type: 'camera', id: arg }; return render() })
+on(['camera'], arg => { ui.camBack = ui.modal?.type === 'printer' ? ui.modal.id : null; ui.lampFrom = ui.camBack ? null : arg; ui.modal = { type: 'camera', id: arg }; return render() })
 on(['camretry'], arg => { const x = cams.snaps.get(arg); if (x) { x.err = false; x.at = 0 } camFetch(arg); return render() })
 on(['camlive'], () => { camLiveStop(); return render() })
 on(['camfull'], () => { const st = main.querySelector('.camStage'); (st?.requestFullscreen || st?.webkitRequestFullscreen)?.call(st); return })

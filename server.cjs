@@ -15,6 +15,7 @@ const { Music } = require('./lib/music.cjs')
 const { MaDirect } = require('./lib/ma.cjs')
 const { Kitchen } = require('./lib/kitchen.cjs')
 const house = require('./lib/house.cjs')
+const { Printers, validate: validatePrinters } = require('./lib/printers.cjs')
 
 const env = process.env
 const port = Number(env.PORT || 8098)
@@ -22,6 +23,7 @@ const appOrigin = env.APP_ORIGIN ? new URL(env.APP_ORIGIN) : null
 const password = env.APP_PASSWORD || ''
 const store = new Store(env.DATA_DIR || path.join(__dirname, 'data'))
 const ha = new HomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN })
+const printers = new Printers(ha, store)
 const robot = new Robot({ url: env.VALETUDO_URL, user: env.VALETUDO_USER, password: env.VALETUDO_PASSWORD, store })
 const energy = new Energy(ha)
 const agenda = new Agenda(ha, () => store.data.settings)
@@ -78,7 +80,7 @@ function snapshot() {
     ha: {
       configured: ha.configured, connected: ha.connected, error: ha.error,
       location: ha.config.location_name || '', sun: ha.sun(),
-      lights: ha.lights(s.hiddenLights, s.hiddenAreas), media: ha.media(s.hiddenLights, s.hiddenAreas, s.shownMedia), covers: ha.covers(s.hiddenLights, s.hiddenAreas), climates: ha.climates(s.hiddenLights, s.hiddenAreas), kitchen: kitchen.list().map(k => ({ ...k, lampHidden: s.hiddenLights.includes(k.id), hidden: s.hiddenLights.includes(k.id) || s.hiddenAreas.includes(k.areaId) })), waste: ha.waste(), vacuums: ha.vacuums(s.hiddenLights, s.hiddenAreas), paints: ha.paints(), teams: ha.teams(), cameras: ha.cameras(s.hiddenLights, s.hiddenAreas, s.cameras || {}), zone: ha.config.time_zone || 'Europe/Amsterdam',
+      lights: ha.lights(s.hiddenLights, s.hiddenAreas), media: ha.media(s.hiddenLights, s.hiddenAreas, s.shownMedia), covers: ha.covers(s.hiddenLights, s.hiddenAreas), climates: ha.climates(s.hiddenLights, s.hiddenAreas), kitchen: kitchen.list().map(k => ({ ...k, lampHidden: s.hiddenLights.includes(k.id), hidden: s.hiddenLights.includes(k.id) || s.hiddenAreas.includes(k.areaId) })), waste: ha.waste(), vacuums: ha.vacuums(s.hiddenLights, s.hiddenAreas), paints: ha.paints(), teams: ha.teams(), cameras: ha.cameras(s.hiddenLights, s.hiddenAreas, s.cameras || {}).map(c => printerCams().has(c.id) ? { ...c, printer: true } : c), printers: printers.snapshot(), areaList: [...ha.areas].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'nl')), zone: ha.config.time_zone || 'Europe/Amsterdam',
       calendars: [...ha.states.values()].filter(x => x.entity_id.startsWith('calendar.')).map(x => ({ id: x.entity_id, name: x.attributes?.friendly_name || x.entity_id })).sort((a, b) => a.name.localeCompare(b.name, 'nl')), agendaRev: agenda.rev,
       sensors: Object.fromEntries(Object.entries(s.sensors).map(([k, id]) => [k, ha.sensor(id)])),
       soon: forecastCache.id === s.sensors.weather && forecastCache.data ? forecastCache.data.hourly.slice(0, 12).map(f => ({ at: f.at, condition: f.condition, chance: f.chance })) : []
@@ -99,6 +101,8 @@ function devPrefsValid(p) {
   const ok = a => Array.isArray(a) ? a.filter(k => DEV_KEYS.includes(k)) : []
   return { order: [...new Set([...ok(p?.order), ...DEV_KEYS])], hidden: [...new Set(ok(p?.hidden))] }
 }
+// Camera's die bij een 3D-printer horen: niet als losse camerakaart (wel bereikbaar voor de printerdetail).
+function printerCams() { return new Set(printers.list.map(p => p.camera).filter(Boolean)) }
 function houseData() { return (store.data.house ||= { style: 'pro', mapping: {} }) }
 function houseSnap() {
   const h = houseData()
@@ -211,6 +215,13 @@ async function api(req, res, url) {
     return send(res, 200, { mapping: out.mapping, choices: names, tvChoices: tvs, style: houseData().style })
   }
   if (route === 'GET /api/ha/entities') return send(res, 200, ha.pickable())
+  // 3D-printers: instellingen (velden, statustabel, camera, knoppen), voorstel uit apparaatmetadata, opdrachten.
+  if (route === 'GET /api/printers') return send(res, 200, { printers: printers.list, entities: ha.printerPickable() })
+  if (route === 'GET /api/printers/suggest') {
+    const id = url.searchParams.get('e') || ''
+    if (!/^(sensor|select|text)\.[a-z0-9_]{1,120}$/.test(id) || !ha.states.has(id)) throw httpError(400, 'Kies eerst een statussensor')
+    return send(res, 200, printers.suggest(id))
+  }
   if (route === 'GET /api/agenda') {
     if (!ha.connected) throw httpError(503, 'Home Assistant is niet verbonden')
     try { return send(res, 200, await agenda.week(url.searchParams.get('from') || '')) } catch (e) { throw e.status ? httpError(e.status, e.message) : e }
@@ -356,6 +367,17 @@ async function api(req, res, url) {
     if (typeof body.entity_id !== 'string' || !/^climate\.[a-z0-9_]+$/.test(body.entity_id)) throw httpError(400, 'Ongeldig klimaatapparaat')
     try { await ha.climateCommand(body.entity_id, body.action, body) } catch (e) { throw e.status ? httpError(e.status, e.message) : e }
     return send(res, 200, { ok: true })
+  }
+  if (route === 'PUT /api/printers') {
+    const list = validatePrinters(body.printers, ha)
+    store.data.printers = list
+    for (const k of Object.keys(store.data.printJobs || {})) if (!list.some(p => p.id === k)) delete store.data.printJobs[k]
+    store.save(); changed()
+    return send(res, 200, { printers: list })
+  }
+  if (route === 'POST /api/printer/command') {
+    if (!ha.connected) throw httpError(503, 'Home Assistant is niet verbonden')
+    try { return send(res, 200, await printers.command(body)) } catch (e) { throw e.status ? httpError(e.status, e.message) : e }
   }
   if (route === 'POST /api/vacuum') {
     if (typeof body.entity_id !== 'string' || !/^vacuum\.[a-z0-9_]+$/.test(body.entity_id)) throw httpError(400, 'Ongeldige stofzuiger')

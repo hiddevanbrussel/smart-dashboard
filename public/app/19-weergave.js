@@ -44,6 +44,10 @@ function overlay() {
       body = matchSheet()
     } else if (m.type === 'waste') {
       body = wasteSheet()
+    } else if (m.type === 'printer') {
+      body = printerControls(m.id)
+    } else if (m.type === 'printerset') {
+      body = printerSetSheet(m.id)
     } else if (m.type === 'vacuum') {
       body = vacuumControls(m.id)
     } else if (m.type === 'devcats') {
@@ -76,7 +80,7 @@ function overlay() {
 }
 
 const ROBOT_PAGES = new Set(['robot', 'map', 'timers', 'timer', 'stats', 'care', 'events', 'rooms'])
-const pages = { home, energy: energyPage, lights: lightsPage, light: lightPage, room: roomPage, agenda: agendaPage, agschool: agSchoolPage, agendaset: agendaSetPage, navedit: navEditPage, music: musicPage, musicset: musicSetPage, teamset: teamSetPage, robot: robotPage, map: mapPage, timers: timersPage, timer: editorPage, stats: statsPage, care: carePage, events: eventsPage, more: morePage, connections: connectionsPage, rooms: roomsPage, sensors: sensorsPage, lampset: lampSetPage, houseset: houseSetPage }
+const pages = { home, energy: energyPage, lights: lightsPage, light: lightPage, room: roomPage, agenda: agendaPage, agschool: agSchoolPage, agendaset: agendaSetPage, navedit: navEditPage, music: musicPage, musicset: musicSetPage, teamset: teamSetPage, robot: robotPage, map: mapPage, timers: timersPage, timer: editorPage, stats: statsPage, care: carePage, events: eventsPage, more: morePage, connections: connectionsPage, rooms: roomsPage, sensors: sensorsPage, lampset: lampSetPage, printers: printersPage, houseset: houseSetPage }
 
 // Zwevende kopregel: achtergrond tonen zodra het paneel eronder schuift.
 function checkCovered() {

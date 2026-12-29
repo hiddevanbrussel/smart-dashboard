@@ -35,6 +35,10 @@ function closeModal() {
   clearTimeout(ui.climTimer); ui.climTimer = null; if (!ui.climDrag?.sent) ui.climDrag = null
   // Sluiten stuurt nooit een rolluikopdracht: een wachtende toetsenbordwaarde vervalt.
   clearTimeout(ui.coverTimer); ui.coverTimer = null; ui.coverDrag = null
+  // Camera geopend vanuit de printerdetail: terug naar die detail (stream sluit omdat het cameravenster weg is).
+  if (ui.modal?.type === 'camera' && ui.camBack) { ui.modal = { type: 'printer', id: ui.camBack }; ui.camBack = null; return render() }
+  if (ui.modal?.type === 'printer') { ui.prConfirm = null; ui.prError = null }
+  if (ui.modal?.type === 'printerset') { ui.prName = null; ui.prArea = null; ui.prAuto = null }
   ui.modal = null; ui.lampDrag = null
   render()
   if (from) (main.querySelector(`.lightTile[data-lamp="${CSS.escape(from)}"] .tileOpen, .lightTile[data-lamp="${CSS.escape(from)}"] .camOpen`) || main.querySelector(`[data-action="kitchen:${CSS.escape(from)}"]:not([tabindex="-1"])`) || main.querySelector(`[data-action="kitchen:${CSS.escape(from)}"]`))?.focus({ preventScroll: true })
@@ -221,6 +225,25 @@ main.addEventListener('keydown', e => {
   if (Object.hasOwn(to, e.key)) { e.preventDefault(); const v = Math.max(0, Math.min(100, to[e.key])); paintPlunger(el, v); clearTimeout(el._t); el._t = setTimeout(() => sendLamp(l.id, v), 350) }
 })
 main.addEventListener('change', e => {
+  const pa = e.target.closest?.('select[data-prarea]')
+  if (pa) { ui.prArea = pa.value; return }
+  // 3D-printer instellen: concept bijwerken (pas bewaard met Bewaar).
+  const pf = e.target.closest?.('select[data-prfield]'), d = ui.prDraft
+  if (pf && pf.dataset.prfield === 'newstate') { ui.prNewState = pf.value; return render() }
+  if (pf && d) {
+    const k = pf.dataset.prfield
+    if (k === 'camera') d.camera = pf.value
+    else if (k.startsWith('act_')) d.actions[k.slice(4)] = pf.value
+    else if (pf.value) d.fields[k] = { ...(d.fields[k]?.id === pf.value ? d.fields[k] : {}), id: pf.value }
+    else delete d.fields[k]
+    return render()
+  }
+  const pm = e.target.closest?.('select[data-prmap]')
+  if (pm && d) { if (pm.value) d.statusMap[pm.dataset.prmap] = pm.value; else delete d.statusMap[pm.dataset.prmap]; return }
+  const pd = e.target.closest?.('select[data-prdarea]')
+  if (pd && d) { d.areaId = pd.value; return }
+  const pfx = e.target.closest?.('input[data-prfactor]')
+  if (pfx && d) { const x = Number(String(pfx.value).replace(',', '.')); if (Number.isFinite(x) && x > 0) d.fields[pfx.dataset.prfactor].factor = x; else pfx.value = d.fields[pfx.dataset.prfactor].factor ?? 1; return }
   const t = e.target
   if (t.dataset.field) {
     const [k, id] = t.dataset.field.split(':')
@@ -253,6 +276,8 @@ main.addEventListener('input', e => {
   }
   if (t.dataset.field === 'lightq') { ui.lightQuery = t.value; return render() }
   if (t.dataset.field === 'houseq') { ui.houseQuery = t.value; return render() }
+  if (t.dataset.field === 'prname') { ui.prName = t.value; return }
+  if (t.dataset.field === 'prdname' && ui.prDraft) { ui.prDraft.name = t.value; return }
   if (t.dataset.field === 'musicq') { ui.music.q = t.value; clearTimeout(ui.music.timer); ui.music.timer = setTimeout(musicSearch, 350) }
   if (t.dataset.field?.startsWith('agf:') && t.tagName === 'INPUT') { const i = t.dataset.field.lastIndexOf(':'), cid = t.dataset.field.slice(4, i); if (ui.form.cals?.[cid]) ui.form.cals[cid][t.dataset.field.slice(i + 1)] = t.value }
   if (t.id === 'time' && ui.draft) {

@@ -129,3 +129,13 @@ Gebruik de kleurvariabelen uit `:root` en `.dark`. Maten in `cqw` schalen met de
 - Lampvenster: warmte (`data-range=kelvin` + `data-entity`) en kleur (`rgb:<id>@r,g,b`) staan direct onder de helderheidsschuif (`lampExtras`); geen knop Meer instellingen meer. Tonen in Sage Home staat in de Wijzig-stand (iconPicker).
 - Lampiconen: 16 (`public/lighticons.js`, server-lijst `LIGHT_ICONS` in `lib/store.cjs` moet gelijk blijven). Eigen: Spots, LampWallUpDown, GroundSpot, LightStrip, ChristmasLights (ontwerp 'Verlichting-iconen'); standaard herkend op naam (kerst, strip, grondspot, boven en onder).
 - Menubalk-stijl (in Menu aanpassen, direct toegepast): Gekleurd (standaard) of Glas, per toestel (`localStorage sage-navStyle`, body `.navGlass`): doorschijnend met blur, lichte rand en een glazen pil i.p.v. gekleurde druppel; minispeler doet mee. `prefers-reduced-transparency` valt terug op dicht.
+
+## 3D-printer (`lib/printers.cjs`, `public/printer.js`, `public/app/12b-printer.js`)
+- Instellen: Meer → 3D-printer. Statussensor kiezen → `GET /api/printers/suggest` vult velden van hetzelfde apparaat; statustabel (ruwe waarde → status) zelf bevestigen. Opslaan via `PUT /api/printers` (max 5).
+- Snapshot `S.ha.printers`; kaart klein/groot via `cardSizes['printer.<id>']`; automatisch in Favorieten bij actieve of net voltooide print (5 min), of vast via favoriet `printer` (nooit dubbel).
+- Bediening alleen `button.*` van hetzelfde apparaat, altijd met bevestiging en print-ID. Nieuwe print = ander bestand, of voortgang/laag die terugloopt. Nooit automatisch herhalen.
+- Printercamera's (`printer:true`) niet als losse camera; vanuit de detail terug naar de printer.
+- Test: `node test/printer.cjs` (poort 8094, sim `/sim/print?start|finish|error|offline`).
+
+## PlayStation (playstation_network)
+- De console-mediaspeler meldt vaak 'uit' (verborgen onlinestatus). `ha.psnNow()` neemt dan 'Aan het spelen' + spelhoes van het account-apparaat (via_device, translation_key now_playing/now_playing_image/online_status). Alleen lezen.

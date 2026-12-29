@@ -205,7 +205,7 @@ function mpUpdate() {
   }
   el.dataset.state = gone ? 'gone' : off ? 'off' : m.state
   q('.mpTitle').textContent = gone ? 'Onbeschikbaar' : off ? 'Uit' : m.title || m.app || m.source || (m.state === 'playing' ? 'Speelt' : 'Aan')
-  q('.mpArtist').textContent = gone ? 'Deze speler is niet bereikbaar' : off ? (m.can.on ? 'Tik op aan om te starten' : '') : m.artist || (m.title && (m.app || m.source)) || ''
+  q('.mpArtist').textContent = gone ? 'Deze speler is niet bereikbaar' : off ? (m.can.on ? 'Tik op aan om te starten' : '') : m.game ? 'Aan het spelen' : m.artist || (m.title && (m.app || m.source)) || ''
   // Tijdlijn alleen met een duur (niet bij radio of live tv) en alleen als de speler aan staat.
   const pos = mpPosition(m), showTime = on && !gone && m.duration && pos != null
   q('.mpTimeline').hidden = !showTime

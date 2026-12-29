@@ -109,6 +109,11 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     st('climate.vloer', 'heat_cool', { friendly_name: 'Vloerklimaat', hvac_modes: ['heat_cool', 'off'], hvac_action: 'idle', current_temperature: 21.3, target_temp_low: 19, target_temp_high: 23, min_temp: 15, max_temp: 28, target_temp_step: 0.5, temperature_unit: '°C', supported_features: 2 }),
     st('climate.kapot', 'unavailable', { friendly_name: 'Badkamer', hvac_modes: ['heat', 'off'], supported_features: 1 }),
     st('media_player.iphone', 'unavailable', { friendly_name: 'iPhone', supported_features: 1 | 4 }),
+    // PlayStation Network: console meldt 'uit' (verborgen onlinestatus), het account meldt wel het spel.
+    st('media_player.playstation_5', 'off', { friendly_name: 'PlayStation 5', device_class: 'receiver', supported_features: 0 }),
+    st('sensor.speler_aan_het_spelen', 'Grand Theft Auto VI', { friendly_name: 'speler Aan het spelen' }),
+    st('sensor.speler_onlinestatus', 'offline', { friendly_name: 'speler Onlinestatus', device_class: 'enum' }),
+    st('image.speler_aan_het_spelen', '2026-12-29T16:37:08+00:00', { friendly_name: 'speler Aan het spelen', entity_picture: '/api/image_proxy/image.speler_aan_het_spelen?token=sim' }),
     st('light.hal', 'unavailable', { friendly_name: 'Hal plafond', supported_color_modes: ['brightness'] }),
     st('light.keuken_groep', 'on', { friendly_name: 'Keuken', entity_id: ['light.kookeiland', 'light.koffiecorner'], supported_color_modes: ['brightness'], brightness: 204 }),
     st('vacuum.dreame', 'docked', { friendly_name: 'Dreame D10s Pro', battery_level: 100 }),
@@ -130,6 +135,23 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     st('camera.achtertuin', 'idle', { friendly_name: 'Achtertuin', supported_features: 0 }),
     st('camera.zolder', 'unavailable', { friendly_name: 'Zolder', supported_features: 2 }),
     st('camera.valetudo_map_data', 'idle', { friendly_name: 'Valetudo kaart' }),
+    // 3D-printer zoals de Anycubic-integratie hem levert (ruwe status, uren resterend, knoppen, gebeurtenis, camera).
+    st('sensor.kobra_status', 'idle', { friendly_name: 'Kobra S1 Status' }),
+    st('binary_sensor.kobra_printing', 'off', { friendly_name: 'Kobra S1 Printing' }),
+    st('binary_sensor.kobra_paused', 'off', { friendly_name: 'Kobra S1 Paused' }),
+    st('event.kobra_print_event', 'unknown', { friendly_name: 'Kobra S1 Print event', event_types: ['started', 'paused', 'resumed', 'finished', 'stopped', 'error'] }),
+    st('sensor.kobra_file_name', 'unknown', { friendly_name: 'Kobra S1 File name' }),
+    st('sensor.kobra_progress', 'unknown', { friendly_name: 'Kobra S1 Progress', unit_of_measurement: '%' }),
+    st('sensor.kobra_time_remaining', 'unknown', { friendly_name: 'Kobra S1 Time remaining', unit_of_measurement: 'h', device_class: 'duration' }),
+    st('sensor.kobra_current_layer', 'unknown', { friendly_name: 'Kobra S1 Current layer' }),
+    st('sensor.kobra_total_layers', 'unknown', { friendly_name: 'Kobra S1 Total layers' }),
+    st('sensor.kobra_nozzle_temperature', '22', { friendly_name: 'Kobra S1 Nozzle temperature', unit_of_measurement: '°C' }),
+    st('sensor.kobra_bed_temperature', '19', { friendly_name: 'Kobra S1 Bed temperature', unit_of_measurement: '°C' }),
+    st('sensor.kobra_pause_reason', 'unknown', { friendly_name: 'Kobra S1 Pause reason' }),
+    st('button.kobra_pause', 'unavailable', { friendly_name: 'Kobra S1 Pause' }),
+    st('button.kobra_resume', 'unavailable', { friendly_name: 'Kobra S1 Resume' }),
+    st('button.kobra_stop', 'unavailable', { friendly_name: 'Kobra S1 Stop' }),
+    st('camera.kobra_camera', 'idle', { friendly_name: 'Kobra S1 Camera', supported_features: 2 }),
     // Robotstofzuigers: de Valetudo-robot ook via HA (wordt aan de Sage-robot gekoppeld) en een losse HA-stofzuiger.
     st('vacuum.valetudo_simrobot', 'docked', { friendly_name: 'Valetudo D10S Pro', battery_level: 100, supported_features: 8192 | 4 | 16 }),
     st('vacuum.boven', 'docked', { friendly_name: 'Robot boven', battery_level: 87, supported_features: 8192 | 4 | 16 }),
@@ -139,9 +161,10 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     st('select.ledstrip_scene', 'unknown', { friendly_name: 'Ledstrip Scene', options: ['Iceland blue', 'Northern lights', 'Christmas eve', 'Party', 'Meditation'] }),
     st('input_select.led_strip_paint_presets', 'Blauw, paars, rood, oranje | AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', { friendly_name: 'LED strip paint-presets', options: ['Paars, roze, oranje, geel | AAMACgABHQMJAuEBUgKLA+gBUwPQA9gAGQPoA+gAOwLoA+Q=', 'Blauw, paars, rood, oranje | AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', 'Roze | AAEAFAABIgOiA+g=', 'Wit | AAEAFAAAAAAAA+g=', 'Groen, cyaan, paars | AAMACgAAXAFzA2MAwQKjA9wAwQPkA9wBAwKwA+A='] })
   ].map(s => [s.entity_id, s]))
-  const areas = [{ area_id: 'keuken', name: 'Keuken' }, { area_id: 'woonkamer', name: 'Woonkamer' }, { area_id: 'hal', name: 'Hal' }]
-  const entities = [['light.kookeiland', 'keuken'], ['light.koffiecorner', 'keuken'], ['light.eettafel', 'woonkamer'], ['light.pui', 'woonkamer'], ['light.hal', null, 'dev_hal'], ['media_player.keuken', 'keuken'], ['media_player.tv_woonkamer', 'woonkamer'], ['media_player.radio', 'woonkamer'], ['cover.rolluik_woonkamer', 'woonkamer'], ['cover.zonwering', 'woonkamer'], ['climate.thermostaat', 'woonkamer'], ['climate.airco_keuken', 'keuken'], ['climate.airco_hal', 'hal'], ['climate.vloer', 'woonkamer'], ['media_player.ma_hal', 'hal'], ['light.ledstrip', 'woonkamer', 'dev_strip'], ['camera.voordeur', 'hal', 'dev_bell'], ['camera.voordeur_foto', 'hal', 'dev_bell'], ['binary_sensor.voordeur_bezoeker', null, 'dev_bell'], ['binary_sensor.voordeur_beweging', null, 'dev_bell'], ['camera.achtertuin', 'woonkamer'], ['camera.zolder', 'woonkamer'], ['text.ledstrip_paint', null, 'dev_strip'], ['select.ledstrip_scene', null, 'dev_strip']].map(([entity_id, area_id, device_id]) => ({ entity_id, area_id, device_id: device_id || null, platform: ['media_player.keuken', 'media_player.radio', 'media_player.ma_hal'].includes(entity_id) ? 'music_assistant' : entity_id.split('.')[0] === 'media_player' ? 'cast' : 'demo', unique_id: { 'media_player.keuken': 'apaecf000001', 'media_player.ma_hal': 'apaecf000002', 'media_player.radio': 'RINCON_TEST01400' }[entity_id] || entity_id }))
-  const devices = [{ id: 'dev_hal', area_id: 'hal' }, { id: 'dev_strip', area_id: 'woonkamer', name: 'Ledstrip' }, { id: 'dev_bell', area_id: 'hal', name: 'Deurbel' }]
+  const areas = [{ area_id: 'keuken', name: 'Keuken' }, { area_id: 'woonkamer', name: 'Woonkamer' }, { area_id: 'hal', name: 'Hal' }, { area_id: 'zolder', name: 'Zolder' }]
+  const psnEnt = [{ entity_id: 'media_player.playstation_5', platform: 'playstation_network', device_id: 'dev_ps5', translation_key: 'playstation' }, { entity_id: 'sensor.speler_aan_het_spelen', platform: 'playstation_network', device_id: 'dev_psn', translation_key: 'now_playing' }, { entity_id: 'sensor.speler_onlinestatus', platform: 'playstation_network', device_id: 'dev_psn', translation_key: 'online_status' }, { entity_id: 'image.speler_aan_het_spelen', platform: 'playstation_network', device_id: 'dev_psn', translation_key: 'now_playing_image' }]
+  const entities = [...['sensor.kobra_status', 'binary_sensor.kobra_printing', 'binary_sensor.kobra_paused', 'event.kobra_print_event', 'sensor.kobra_file_name', 'sensor.kobra_progress', 'sensor.kobra_time_remaining', 'sensor.kobra_current_layer', 'sensor.kobra_total_layers', 'sensor.kobra_nozzle_temperature', 'sensor.kobra_bed_temperature', 'sensor.kobra_pause_reason', 'button.kobra_pause', 'button.kobra_resume', 'button.kobra_stop', 'camera.kobra_camera'].map(e => [e, null, 'dev_kobra']), ['light.kookeiland', 'keuken'], ['light.koffiecorner', 'keuken'], ['light.eettafel', 'woonkamer'], ['light.pui', 'woonkamer'], ['light.hal', null, 'dev_hal'], ['media_player.keuken', 'keuken'], ['media_player.tv_woonkamer', 'woonkamer'], ['media_player.radio', 'woonkamer'], ['cover.rolluik_woonkamer', 'woonkamer'], ['cover.zonwering', 'woonkamer'], ['climate.thermostaat', 'woonkamer'], ['climate.airco_keuken', 'keuken'], ['climate.airco_hal', 'hal'], ['climate.vloer', 'woonkamer'], ['media_player.ma_hal', 'hal'], ['light.ledstrip', 'woonkamer', 'dev_strip'], ['camera.voordeur', 'hal', 'dev_bell'], ['camera.voordeur_foto', 'hal', 'dev_bell'], ['binary_sensor.voordeur_bezoeker', null, 'dev_bell'], ['binary_sensor.voordeur_beweging', null, 'dev_bell'], ['camera.achtertuin', 'woonkamer'], ['camera.zolder', 'woonkamer'], ['text.ledstrip_paint', null, 'dev_strip'], ['select.ledstrip_scene', null, 'dev_strip']].map(([entity_id, area_id, device_id]) => ({ entity_id, area_id, device_id: device_id || null, platform: ['media_player.keuken', 'media_player.radio', 'media_player.ma_hal'].includes(entity_id) ? 'music_assistant' : entity_id.split('.')[0] === 'media_player' ? 'cast' : 'demo', unique_id: { 'media_player.keuken': 'apaecf000001', 'media_player.ma_hal': 'apaecf000002', 'media_player.radio': 'RINCON_TEST01400' }[entity_id] || entity_id }))
+  const devices = [{ id: 'dev_ps5', area_id: 'woonkamer', name: 'PlayStation 5', via_device_id: 'dev_psn' }, { id: 'dev_psn', area_id: 'woonkamer', name: 'speler' }, { id: 'dev_kobra', area_id: 'zolder', name: 'Kobra S1' }, { id: 'dev_hal', area_id: 'hal' }, { id: 'dev_strip', area_id: 'woonkamer', name: 'Ledstrip' }, { id: 'dev_bell', area_id: 'hal', name: 'Deurbel' }]
   // Keuken (Home Connect, zoals de echte koppeling): oven en combimagnetron, entiteiten op BSH-sleutel in unique_id.
   const hcDev = { aa11bb22cc33: { slug: 'oven', name: 'Oven', model: 'HB1', mw: false }, dd44ee55ff66: { slug: 'magnetron', name: 'Magnetron', model: 'CM1', mw: true } }
   const hcProgs = d => d.mw ? ['Hot air (Heating mode)', 'Top bottom heating (Heating mode)', '90 watt', '180 watt', '360 watt', '600 watt', 'Max', 'Pizza mit duennem boden 1 stueck'] : ['Hot air', 'Top bottom heating', 'Grill large area', 'Pizza setting', 'Keep warm', 'Rinderrouladen']
@@ -242,11 +265,36 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     states.set(id, next)
     for (const c of conns) for (const sub of c.subs) c.send({ id: sub, type: 'event', event: { event_type: 'state_changed', data: { entity_id: id, old_state: old, new_state: next } } })
   }
+  // Gesimuleerde print. Ruwe waarden zoals de Anycubic-integratie: status idle/printing/paused/stopped/error, uren resterend.
+  const kobra = (() => {
+    let pct = 0, timer = null, mode = 'idle'
+    const iso = () => new Date().toISOString().replace('Z', '+00:00')
+    const ev = type => set('event.kobra_print_event', iso(), { event_type: type, filename: 'telefoonhouder.gcode' })
+    const btns = (p, r, s) => { set('button.kobra_pause', p ? 'unknown' : 'unavailable', {}); set('button.kobra_resume', r ? 'unknown' : 'unavailable', {}); set('button.kobra_stop', s ? 'unknown' : 'unavailable', {}) }
+    const push = () => {
+      set('sensor.kobra_progress', String(Math.round(pct)), {}); set('sensor.kobra_current_layer', String(Math.round(pct * 2)), {})
+      set('sensor.kobra_time_remaining', ((100 - pct) / 100 * 1.2).toFixed(2), {})
+    }
+    const status = v => { mode = v; set('sensor.kobra_status', v, {}); set('binary_sensor.kobra_printing', v === 'printing' ? 'on' : 'off', {}); set('binary_sensor.kobra_paused', v === 'paused' ? 'on' : 'off', {}) }
+    const tick = () => { if (mode !== 'printing') return; pct = Math.min(100, pct + 1); push(); if (pct >= 100) finish() }
+    function start() { pct = 0; set('sensor.kobra_file_name', '1226-1340-Telefoonhouder_plate(01)_PLA_0.2_1h12m.gcode', {}); set('sensor.kobra_total_layers', '200', {}); set('sensor.kobra_nozzle_temperature', '215', {}); set('sensor.kobra_bed_temperature', '60', {}); status('printing'); push(); ev('started'); btns(1, 0, 1); clearInterval(timer); timer = setInterval(tick, Number(process.env.SIM_PRINT_TICK || 1000)); timer.unref?.() }
+    function finish() { pct = 100; push(); set('sensor.kobra_time_remaining', '0.0', {}); status('idle'); ev('finished'); btns(0, 0, 0); clearInterval(timer) }
+    return { start, finish, status, pause() { status('paused'); ev('paused'); btns(0, 1, 1) }, resume() { status('printing'); ev('resumed'); btns(1, 0, 1) }, stop() { status('stopped'); ev('stopped'); btns(0, 0, 0); clearInterval(timer) } }
+  })()
   // Hoezen zoals Home Assistant ze via /api/media_player_proxy levert (alleen met token).
   const streams = { n: 0 } // open camerastreams, voor tests (GET /sim/streams)
   const server = http.createServer((req, res) => {
     if (req.url === '/sim/streams') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(streams)) }
     // Externe wijziging nabootsen (alsof iemand in Home Assistant schakelt), voor tests: /sim/set?e=light.x&s=on&b=128 of s=gone.
+    // 3D-printer: /sim/print?start (snel: 1% per seconde), ?finish, ?error, ?offline
+    if (req.url.startsWith('/sim/print?')) {
+      const q = req.url.slice(11)
+      if (q === 'start') kobra.start()
+      else if (q === 'finish') kobra.finish()
+      else if (q === 'error') { kobra.status('error'); set('sensor.kobra_pause_reason', 'Filament op') }
+      else if (q === 'offline') for (const id of [...states.keys()].filter(k => k.includes('kobra'))) set(id, 'unavailable', {})
+      res.writeHead(200); return res.end()
+    }
     if (req.url.startsWith('/sim/set?')) {
       const q = new URL(req.url, 'http://x').searchParams, id = q.get('e'), cur = states.get(id)
       if (q.get('s') === 'gone') { states.delete(id); for (const c of conns) for (const sub of c.subs) c.send({ id: sub, type: 'event', event: { event_type: 'state_changed', data: { entity_id: id, old_state: cur, new_state: null } } }) }
@@ -337,7 +385,7 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
       else if (m.type === 'get_states') ok([...states.values()])
       else if (m.type === 'subscribe_events') { if (m.event_type === 'state_changed') c.subs.push(m.id); subs.push(m.event_type); ok(null) }
       else if (m.type === 'config/area_registry/list') ok(areas)
-      else if (m.type === 'config/entity_registry/list') ok(entities)
+      else if (m.type === 'config/entity_registry/list') ok([...entities, ...psnEnt])
       else if (m.type === 'config/device_registry/list') ok(devices)
       else if (m.type === 'ping') c.send({ id: m.id, type: 'pong' })
       else if (m.type === 'media_player/browse_media') { calls.push({ browse: m.media_content_id }); ok({ title: 'Lijst ' + m.media_content_id.split('/').pop(), media_content_id: m.media_content_id, thumbnail: null, children: [1, 2, 4].map(n => ({ title: 'Nummer ' + n, media_content_id: 'library://track/' + n, media_content_type: 'track', thumbnail: null })) }) }
@@ -455,6 +503,11 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
             const d = m.service_data || {}
             if (m.service === 'set_hvac_mode') setTimeout(() => set(id, d.hvac_mode, { hvac_action: d.hvac_mode === 'off' ? 'off' : 'idle' }), 40)
             if (m.service === 'set_temperature') setTimeout(() => set(id, s.state, Object.fromEntries(['temperature', 'target_temp_low', 'target_temp_high'].filter(k => k in d).map(k => [k, d[k]]))), 40)
+            continue
+          }
+          if (m.domain === 'button' && id.startsWith('button.kobra_')) {
+            const a = id.slice(13)
+            setTimeout(() => a === 'pause' ? kobra.pause() : a === 'resume' ? kobra.resume() : a === 'stop' ? kobra.stop() : null, Number(process.env.SIM_PRINT_DELAY || 400))
             continue
           }
           if (m.domain === 'vacuum') {

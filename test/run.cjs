@@ -99,9 +99,16 @@ function server(env, port) {
     assert.equal((await api('POST', '/api/light', { entity_id: 'light.ledstrip', action: 'scene', scene: 'Party' })).status, 200)
     assert.deepEqual([ha.calls.at(-1).domain, ha.calls.at(-1).service, ha.calls.at(-1).service_data.option], ['select', 'select_option', 'Party'])
   })
+  await step('PlayStation: spel van het account als de console uit meldt', async () => {
+    const m = (await state()).ha.media.find(x => x.id === 'media_player.playstation_5')
+    assert.deepEqual([m.state, m.title, m.game, m.kind, !!m.art], ['playing', 'Grand Theft Auto VI', true, 'tv', true])
+    assert.ok(!Object.values(m.can).some(Boolean), 'geen bediening')
+  })
   await step('Camera\'s: per apparaat één kaart, beelden alleen via de server', async () => {
     const cams = (await state()).ha.cameras
-    assert.deepEqual(cams.map(c => c.id).sort(), ['camera.achtertuin', 'camera.voordeur', 'camera.zolder'], 'geen kaartcamera, geen dubbele deurbel')
+    // Zonder ingestelde 3D-printer is de printercamera een gewone camera.
+    assert.deepEqual(cams.map(c => c.id).sort(), ['camera.achtertuin', 'camera.kobra_camera', 'camera.voordeur', 'camera.zolder'], 'geen kaartcamera, geen dubbele deurbel')
+    assert.ok(!cams.some(c => c.printer), 'geen printer ingesteld: niets gemarkeerd')
     const vd = cams.find(c => c.id === 'camera.voordeur')
     assert.ok(vd.stream && vd.online && vd.sensors.some(x => x.id === 'binary_sensor.voordeur_bezoeker'), 'stream en sensoren van hetzelfde apparaat')
     assert.equal(cams.find(c => c.id === 'camera.achtertuin').stream, false)

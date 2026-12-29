@@ -39,6 +39,7 @@ function morePage() {
     line('go:connections', 'link', 'Verbindingen', 'Home Assistant: ' + safe(st(S.ha)) + ' · Valetudo: ' + safe(st(S.robot))) +
     line('go:rooms', 'map', 'Kamers en kaart', segments().length + ' kamers op de kaart van Valetudo') +
     line('go:sensors', 'thermo', 'Startscherm', sensors + ' van 4 waarden ingesteld') +
+    line('go:printers', 'print', '3D-printer', printers().length ? printers().map(p => p.name).join(', ') : 'Niet gekoppeld') +
     (S.features?.proHouse === true ? line('go:houseset', 'home', 'Woning', houseSummary()) : '') +
     line('go:lampset', 'bulb', 'Kamers en apparaten', 'Kies wat je onder Apparaten ziet') +
     '<h4>Gezin</h4>' + line('go:agenda', 'calendar', 'Agenda', agConfigs().length ? safe(agTodayText()) : 'Nog geen agenda\'s gekoppeld') + line('go:agendaset', 'settings', 'Agenda\'s koppelen', agConfigs().length + ' gekoppeld') +
@@ -151,7 +152,7 @@ function sensorsPage() {
 }
 
 function lampSetPage() {
-  const devs = S.ha.lights.concat(S.ha.media || [], S.ha.covers || [], S.ha.climates || [], S.ha.kitchen || [], S.ha.cameras || [], vacuumCards())
+  const devs = S.ha.lights.concat(S.ha.media || [], S.ha.covers || [], S.ha.climates || [], S.ha.kitchen || [], (S.ha.cameras || []).filter(c => !c.printer), vacuumCards())
   const withArea = devs.filter(d => !(isMedia(d) && d.areaId === '_none'))
   const loose = (S.ha.media || []).filter(m => m.areaId === '_none')
   const areas = [...new Map(withArea.map(l => [l.areaId, l.area || 'Zonder ruimte'])).entries()]

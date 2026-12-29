@@ -227,10 +227,10 @@ function weatherSheet() {
 }
 
 // ---------- Favorieten op Thuis ----------
-const FAVS = { music: 'Muziek', lights: 'Verlichting', robot: 'Robot', agenda: 'Agenda (Vandaag)', match: 'Wedstrijd' }
+const FAVS = { music: 'Muziek', lights: 'Verlichting', robot: 'Robot', agenda: 'Agenda (Vandaag)', match: 'Wedstrijd', printer: '3D-printer' }
 // Zonder Valetudo (geen VALETUDO_URL) bestaat de stofzuiger nergens in de app: geen favoriet, menu of pagina's.
 const hasRobot = () => !!S?.robot?.configured
-const favAvail = k => !!FAVS[k] && (k !== 'robot' || hasRobot()) && (k !== 'match' || (!!S?.ha?.teams?.length && !isTablet()))
+const favAvail = k => !!FAVS[k] && (k !== 'robot' || hasRobot()) && (k !== 'match' || (!!S?.ha?.teams?.length && !isTablet())) && (k !== 'printer' || !!S?.ha?.printers?.length)
 // Verlichting = de zichtbare lampen als groep (dezelfde keuze als onder Verlichting).
 function lightGroup() {
   const group = S.ha.lights.filter(l => !l.hidden && l.state !== 'unavailable')
@@ -272,8 +272,10 @@ function favCard(id) {
 }
 function favorites() {
   const list = (S.settings.favorites || []).filter(favAvail)
+  // 3D-printer: handmatig vastgezet (één plek, alle printers) of automatisch bij een actieve/net voltooide print, nooit dubbel.
+  if (!list.includes('printer') && printerFavs(false)) list.push('printer-auto')
   return `<div class="favHead"><h3>Favorieten</h3>${button('modal:favs', 'Favorieten aanpassen', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>', 'favAdd')}</div>` +
-    (list.length ? `<div class="favs">${list.map(k => k === 'agenda' ? agRow() : k === 'music' ? musicCard() : k === 'match' ? matchCard() : favCard(k)).join('')}</div>` : `<p class="notice">Nog geen favorieten. Voeg ze toe met de plusknop.</p>`)
+    (list.length ? `<div class="favs">${list.map(k => k === 'agenda' ? agRow() : k === 'music' ? musicCard() : k === 'match' ? matchCard() : k === 'printer' ? printerFavs(true) : k === 'printer-auto' ? printerFavs(false) : favCard(k)).join('')}</div>` : `<p class="notice">Nog geen favorieten. Voeg ze toe met de plusknop.</p>`)
 }
 
 // Weer uit Home Assistant → modus en intensiteit van de animatie. Geen of onbekende data: basisillustratie.

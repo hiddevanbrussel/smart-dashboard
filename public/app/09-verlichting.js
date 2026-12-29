@@ -25,7 +25,7 @@ const lampIconName = l => { const k = S.settings.lightIcons?.[l.id]; return LIGH
 const lampIcon = l => LIGHT_ICONS[lampIconName(l)].svg
 // Kamers uit Home Assistant op stabiele area_id; lampen zonder ruimte onder Overig (achteraan).
 function lightAreas() {
-  const visible = S.ha.lights.filter(l => !l.hidden).concat(vacuumCards().filter(v => !v.hidden), (S.ha.media || []).filter(m => !m.hidden), (S.ha.covers || []).filter(c => !c.hidden), (S.ha.climates || []).filter(c => !c.hidden), (S.ha.kitchen || []).filter(k => !k.hidden), (S.ha.cameras || []).filter(c => !c.hidden))
+  const visible = S.ha.lights.filter(l => !l.hidden).concat(printers(), vacuumCards().filter(v => !v.hidden), (S.ha.media || []).filter(m => !m.hidden), (S.ha.covers || []).filter(c => !c.hidden), (S.ha.climates || []).filter(c => !c.hidden), (S.ha.kitchen || []).filter(k => !k.hidden), (S.ha.cameras || []).filter(c => !c.hidden && !c.printer))
   const map = new Map()
   for (const l of visible) {
     if (!map.has(l.areaId)) map.set(l.areaId, { id: l.areaId, name: l.areaId === '_none' ? 'Overig' : l.area || 'Overig', lights: [] })
@@ -53,7 +53,7 @@ const activeCount = list => list.filter(d => !isCover(d) && isActive(d)).length
 // Eén record per zichtbare kaart (stabiel id, kamer-id, categorie, waarde). Onbekend of onbereikbaar = null.
 function devCategory(d) {
   if (isClimate(d)) return 'climate'
-  if (isKitchen(d)) return 'appliances'
+  if (isKitchen(d) || isPrinter(d)) return 'appliances'
   if (isCamera(d)) return 'cameras'
   if (isCover(d)) return 'covers'
   if (isMedia(d)) return 'media'
@@ -66,7 +66,7 @@ function devValue(d, cat) {
   if (!S.ha.connected) return null
   switch (cat) {
     case 'climate': return Number.isFinite(d.current) ? d.current : null
-    case 'appliances': return d.state === 'unavailable' || d.phase === 'gone' ? null : isActive(d)
+    case 'appliances': return isPrinter(d) ? (d.state === 'offline' ? null : PR_ACTIVE.includes(d.state)) : d.state === 'unavailable' || d.phase === 'gone' ? null : isActive(d)
     case 'cameras': return d.online === true ? true : d.online === false ? false : null
     case 'covers': return coverGone(d) ? null : Number.isFinite(d.position) ? d.position : d.state === 'closed' ? 0 : d.state === 'open' ? 100 : null
     case 'media': return lampGone(d) ? null : ['playing', 'buffering'].includes(d.state)
@@ -160,6 +160,7 @@ function lightsPage() {
       if (isKitchen(l)) return kitchenTile(l, { edit })
       if (isCamera(l)) return camTile(l, { edit })
       if (isVacuum(l)) return vacTile(l, a, edit)
+      if (isPrinter(l)) return printerTile(l, a, edit)
       if (isCover(l)) {
         // Rolluik: de hele tegel opent de bediening (nooit een snelle motoropdracht vanuit de lijst).
         const gone = coverGone(l), open = isActive(l), text = edit ? 'Naam wijzigen' : coverText(l), go2 = edit ? 'lampicon:' + l.id : 'cover:' + l.id
