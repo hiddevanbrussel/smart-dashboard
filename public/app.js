@@ -2611,9 +2611,16 @@ function lampControls(id) {
     ? `<div class="plunger" role="slider" tabindex="0" aria-orientation="vertical" aria-label="${safe(l.name)}, helderheid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}" aria-valuetext="${safe(text)}" data-plunger="${safe(l.id)}" ${gone ? 'aria-disabled="true"' : ''} style="--level:${v}%"><svg class="fluid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="back"/><path class="front"/></svg><span class="fluidIcon">${lampIcon(l)}</span></div>`
     : `<div class="plunger binary" role="switch" tabindex="0" aria-label="${safe(l.name)}" aria-checked="${on}" data-plunger="${safe(l.id)}" ${gone ? 'aria-disabled="true"' : ''}><svg class="knob" preserveAspectRatio="none" aria-hidden="true"><g transform="translate(64 0) rotate(90)"><path/></g></svg><span class="knobIcon">${lampIcon(l)}</span></div>`
   const caption = gone ? 'Onbeschikbaar' : l.dim ? button('lampflip:' + l.id, l.name + (on ? ' uitzetten' : ' aanzetten'), icon('power'), 'flipIcon' + (on ? ' on' : ''), 'aria-pressed="' + on + '"') : 'Tik of veeg om te schakelen'
-  return `<div class="controls" role="dialog" aria-modal="true" aria-labelledby="fixture" data-on="${on}">${button('close', 'Sluiten', '', 'dismiss grab')}
- <div class="detail"><div class="roomName">${safe(room)}</div><h2 id="fixture">${safe(l.name)}</h2><output>${safe(text)}</output>${bar}<div class="caption">${caption}</div>
- ${lampExtras(l, gone)}</div></div>`
+  const extra = lampExtras(l, gone)
+  const main1 = `<div class="roomName">${safe(room)}</div><h2 id="fixture">${safe(l.name)}</h2><output>${safe(text)}</output>${bar}<div class="caption">${caption}</div>`
+  if (!extra) return `<div class="controls" role="dialog" aria-modal="true" aria-labelledby="fixture" data-on="${on}">${button('close', 'Sluiten', '', 'dismiss grab')}<div class="detail">${main1}</div></div>`
+  // Twee schermen naast elkaar: Licht (helderheid) en Kleur en sfeer (warmte, kleur, combinaties, scène). Vegen of tikken op de tabs.
+  const pane = ui.lampPane || 0
+  const tabs = [['Licht', 0], ['Kleur en sfeer', 1]].map(([t, i]) => `<button role="radio" data-action="lpane:${i}" aria-checked="${pane === i}" aria-controls="lp-${i}">${t}</button>`).join('')
+  return `<div class="controls lampPaged" role="dialog" aria-modal="true" aria-labelledby="fixture" data-on="${on}">${button('close', 'Sluiten', '', 'dismiss grab')}
+ <div class="segc lpTabs" role="radiogroup" aria-label="Lampscherm">${tabs}</div>
+ <div class="lampPager"><div class="detail lpPane" id="lp-0" role="group" aria-label="Licht">${main1}</div>
+ <div class="detail lpPane lpExtra" id="lp-1" role="group" aria-label="Kleur en sfeer"><div class="roomName">${safe(room)}</div><h2>${safe(l.name)}</h2><output>${safe(text)}</output>${extra}</div></div></div>`
 }
 // Warmte en kleur direct in het lampvenster (helderheid is de grote schuif).
 const LAMP_COLORS = [[255, 147, 41], [255, 197, 143], [255, 255, 255], [255, 82, 82], [255, 105, 180], [126, 211, 33], [74, 144, 226], [189, 16, 224]]
@@ -3330,12 +3337,16 @@ main.addEventListener('scroll', e => {
   scrollIdle = Date.now() + 350
   if (e.target.parentElement?.parentElement?.classList?.contains('lightsPage') || e.target.classList?.contains('tScroll')) queueTitle()
   if (e.target.classList?.contains('pagescroll')) checkCovered()
+  if (e.target.classList?.contains('lampPager')) {
+    const pg = e.target, i = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth))
+    if (i !== ui.lampPane) { ui.lampPane = i; pg.parentElement.querySelectorAll('.lpTabs [role=radio]').forEach((t, n) => t.setAttribute('aria-checked', String(n === i))) }
+  }
 }, { capture: true, passive: true })
 
 // Filters en tabs: de gekozen pil schuift naar de nieuwe keuze in plaats van te verspringen.
 // Na het vervangen van de pagina tekent een losse pil (.glide) de oude plek en beweegt naar de nieuwe.
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-const GLIDE = [['.filterbar', '.tag[aria-pressed=true]'], ['.mTabs', '[aria-selected=true]'], ['.segc', '[aria-checked=true]']]
+const GLIDE = [['.filterbar', '.tag[aria-pressed=true]'], ['.mTabs', '[aria-selected=true]'], ['.segc:not(.lpTabs)', '[aria-checked=true]']]
 function glideSnap() {
   const out = new Map()
   for (const [g, sel] of GLIDE) main.querySelectorAll(g).forEach((el, i) => {
@@ -3420,6 +3431,8 @@ function render() {
   const sheet = main.querySelector('.wxSheet')
   if (sheet && sheetTop) sheet.scrollTop = sheetTop
   if (modalTops) main.querySelectorAll('.controls, .shade aside').forEach((el, i) => { if (modalTops[i]) el.scrollTop = modalTops[i] })
+  // Lampscherm: blijf op hetzelfde (Licht / Kleur en sfeer) na elke verversing.
+  main.querySelectorAll('.lampPager').forEach(pg => { if (ui.lampPane) pg.scrollLeft = ui.lampPane * pg.clientWidth })
   if (samePage) {
     const sc = main.querySelector('.scroll')
     if (sc) sc.scrollTop = scroll
@@ -3611,7 +3624,8 @@ function handle(a) {
     return
   }
   if (kind === 'lightedit') { ui.lightEdit = !ui.lightEdit; return render() }
-  if (kind === 'lamp') { ui.lampFrom = arg; ui.modal = { type: 'lamp', id: arg }; render(); main.querySelector('.plunger')?.focus({ preventScroll: true }); return }
+  if (kind === 'lpane') { const pg = main.querySelector('.lampPager'); if (pg) pg.scrollTo({ left: Number(arg) * pg.clientWidth, behavior: reduceMotion() ? 'auto' : 'smooth' }); return }
+  if (kind === 'lamp') { ui.lampPane = 0; ui.lampFrom = arg; ui.modal = { type: 'lamp', id: arg }; render(); main.querySelector('.plunger')?.focus({ preventScroll: true }); return }
   if (kind === 'agday') { if (Date.now() - ui.ag.swipedAt < 400) return; ui.ag.date = arg === agNow().date ? null : arg; return render() }
   if (kind === 'agweek') { const n = Number(arg); if (ui.ag.start) ui.ag.start = agAddDate(ui.ag.start, n); ui.ag.date = agAddDate(ui.ag.date || agNow().date, n); if (ui.ag.date === agNow().date) ui.ag.date = null; return render() }
   if (kind === 'agtoday') { ui.ag.date = null; ui.ag.start = null; render(); main.querySelector('.agWeek [aria-pressed=true]')?.focus({ preventScroll: true }); return }

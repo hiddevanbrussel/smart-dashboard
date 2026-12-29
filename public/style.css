@@ -1002,6 +1002,11 @@ body:not(.dark) .shade{background:#1d122677}
 .lightTile small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .detail h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;overflow-wrap:break-word;hyphens:auto}
 aside header h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Lucht tussen titel en een kaart die direct volgt (camera-instellingen e.d.). */
+aside>header+.box{margin-top:4cqw}
+/* selectRow binnen rijen: geen dubbele lijn (row+row tekent al een lijn) en geen lijn onder de laatste. */
+.row.selectRow{border-bottom:0}
+.box>.selectRow:last-child{border-bottom:0}
 .sceneRow .tileText b,.lampTitle h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .lightTile>span{flex:1 1 0;min-width:0;overflow:hidden}
 .lightTile>span>b{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -2316,3 +2321,17 @@ body:not(.dark) .mBig{background:#f2eef7}
 .hpRow small.bad{color:var(--bad,#d0473a);opacity:1}
 h4 .hpCount{display:inline;font-weight:400;opacity:.6;margin-left:2cqw;font-size:.85em}
 .hpStatic{display:flex;align-items:center;cursor:default}
+
+/* Lampscherm met twee schermen (Licht | Kleur en sfeer), horizontaal vegen met snap. */
+.lampPaged{overflow-x:hidden}
+.lampPager{display:flex;min-height:100%;overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.lampPager::-webkit-scrollbar{display:none}
+.lampPager>.lpPane{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.lampPaged .detail{padding-top:calc(26cqw + env(safe-area-inset-top))}
+.lpExtra{justify-content:flex-start}
+.lpExtra .lampExtras{margin-top:6cqw;padding:0 3cqw}
+.controls .lpTabs button{width:auto;min-height:10.5cqw;background:none;color:var(--muted)}
+.lpTabs [aria-checked=true],.controls .lpTabs [aria-checked=true]{background:var(--card);color:var(--ink)}
+.lpTabs{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:max(9cqw,calc(env(safe-area-inset-top) + 7cqw));width:min(64cqw,300px)}
+.dark .lpTabs{background:#ffffff14}
+.dark .lpTabs button{color:#ffffffb3}.dark .controls .lpTabs [aria-checked=true]{background:#ffffff2b;color:#fff;box-shadow:none}
