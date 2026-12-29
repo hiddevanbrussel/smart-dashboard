@@ -255,6 +255,10 @@ input.kelvin{accent-color:#e2a766}
 select{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:3cqw;padding:2.4cqw 3cqw;max-width:58%;font-size:max(14px,3.6cqw)}
 .row small{flex:1;margin:0 3cqw}
 .row .switch{flex:none}
+/* Losse schakelrij in een kaart (Tonen in Sage Home e.d.): niet dubbel opvullen. */
+.box.ctl{padding-top:1.2cqw;padding-bottom:1.2cqw}
+.nowrap{white-space:nowrap}
+small .nowrap .link{font-size:inherit;margin-left:.35em;padding:0}
 @media(min-width:900px) and (min-height:760px){.phone{width:min(52dvh,520px)}}
 .pair.compact{flex-wrap:nowrap;gap:2.4cqw}
 .pair.compact>*{width:auto;flex:1;padding:0 2cqw}

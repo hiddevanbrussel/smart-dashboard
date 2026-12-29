@@ -2663,7 +2663,7 @@ function iconPicker(id) {
   const custom = S.settings.lightNames?.[l.id] || ''
   return `<header><h3>${safe(l.name)}</h3>${button('close', 'Sluiten', icon('close'))}</header>
  <form class="nameForm" data-lampname="${safe(l.id)}"><label for="lampName">Naam</label><div><input id="lampName" name="name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${safe(custom || l.name)}" placeholder="${safe(l.haName || l.name)}">${button('savename:' + l.id, 'Naam bewaren', 'Bewaar', 'saveName', ui.busy ? 'disabled' : '')}</div>
- <small>In Home Assistant: ${safe(l.haName || l.name)}${custom ? ' · ' : ''}${custom ? button('savename:' + l.id + ':reset', 'Naam uit Home Assistant terugzetten', 'Terugzetten', 'link') : ''}</small></form>
+ <small>In Home Assistant: ${safe(l.haName || l.name)}${custom ? ' <span class="nowrap">· ' + button('savename:' + l.id + ':reset', 'Naam uit Home Assistant terugzetten', 'Terugzetten', 'link') + '</span>' : ''}</small></form>
 ` + (S.ha.lights.some(x => x.id === l.id) || isKitchen(l) ? `<div class="box ctl"><div class="row">Tonen in Sage Home <button role="switch" class="switch" aria-label="${safe(l.name)} tonen in Sage Home" aria-checked="${!l.lampHidden}" data-action="hide:${safe(l.id)}"></button></div>${isKitchen(l) ? `<div class="row">Kaartgrootte<div class="seg csSeg" role="group" aria-label="Kaartgrootte">${[['small', 'Klein'], ['large', 'Groot']].map(([v, t]) => button('ksize:' + l.id + ':' + v, t, t, '', (ui.busy ? 'disabled ' : '') + 'aria-pressed="' + (kitchenSize(l) === v) + '"')).join('')}</div></div>` : ''}</div>` : '') + (isCover(l) || isClimate(l) || isKitchen(l) ? '' : ` <p class="muted">Kies een icoon</p><div class="symbols">` +
     Object.entries(isMedia(l) ? MEDIA_ICONS : LIGHT_ICONS).map(([k, v]) => button('seticon:' + l.id + ':' + k, v.label, v.svg + '<span>' + safe(v.label) + '</span>', '', 'aria-pressed="' + (cur === k) + '"' + (ui.busy ? ' disabled' : ''))).join('') +
     `</div>${button('seticon:' + l.id + ':', 'Standaard herstellen', 'Standaard herstellen', 'reset', ui.busy ? 'disabled' : '')}`)
@@ -3206,13 +3206,13 @@ function sensorsPage() {
 }
 
 function lampSetPage() {
-  const devs = S.ha.lights.concat(S.ha.media || [], S.ha.covers || [], S.ha.climates || [], S.ha.kitchen || [])
+  const devs = S.ha.lights.concat(S.ha.media || [], S.ha.covers || [], S.ha.climates || [], S.ha.kitchen || [], S.ha.cameras || [])
   const withArea = devs.filter(d => !(isMedia(d) && d.areaId === '_none'))
   const loose = (S.ha.media || []).filter(m => m.areaId === '_none')
   const areas = [...new Map(withArea.map(l => [l.areaId, l.area || 'Zonder ruimte'])).entries()]
   const sw = (d, on) => `<button role="switch" class="switch" aria-label="${safe(d.name)} tonen" aria-checked="${on}" data-action="hide:${d.id}" ${ui.busy ? 'disabled' : ''}></button>`
-  const row = d => `<div class="row sub"><span class="devName">${isKitchen(d) ? KITCHEN_ICON[d.kind] : isClimate(d) ? climIcon(d) : isCover(d) ? coverIcon(d) : isMedia(d) ? mediaIcon(d) : LIGHT_ICONS[lampIconName(d)].svg}${safe(d.name)}</span>${sw(d, !d.lampHidden)}</div>`
-  let html = title('Kamers en apparaten', 'Kies welke kamers, lampen, spelers en rolluiken je onder Apparaten ziet. Verborgen lampen tellen niet mee bij Alles aan en Alles uit.')
+  const row = d => `<div class="row sub"><span class="devName">${isCamera(d) ? CAM_ICON.cctv : isKitchen(d) ? KITCHEN_ICON[d.kind] : isClimate(d) ? climIcon(d) : isCover(d) ? coverIcon(d) : isMedia(d) ? mediaIcon(d) : LIGHT_ICONS[lampIconName(d)].svg}${safe(d.name)}</span>${sw(d, !d.lampHidden)}</div>`
+  let html = title('Kamers en apparaten', 'Kies welke kamers, lampen, spelers, rolluiken en camera\'s je onder Apparaten ziet. Verborgen lampen tellen niet mee bij Alles aan en Alles uit.')
   if (!devs.length) html += '<div class="box"><div class="row">Geen lampen of spelers gevonden</div></div>'
   for (const [id, name] of areas) {
     const items = withArea.filter(l => l.areaId === id)
