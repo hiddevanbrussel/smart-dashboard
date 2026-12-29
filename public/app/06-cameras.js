@@ -6,7 +6,8 @@
 // alleen zolang de kaart zichtbaar is, de pagina zichtbaar is en er geen detail open staat. Beelden lopen via de eigen
 // server (/api/camera/snap en /api/camera/live) en staan alleen in het geheugen (object-URL's); niets in opslag of logs.
 const CAM_SVG = (d, w = 1.85) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
-const CAM_ICON = { cctv: CAM_SVG('M2 9l15-6 4 8-15 6zM11 15l2 4h8M21 16v6'), video: CAM_SVG('M2 5h14v14H2zM16 10l6-4v12l-6-4Z'), expand: CAM_SVG('M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6'), snap: CAM_SVG('M2 7h5l2-3h6l2 3h5v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'), run: CAM_SVG('M13 4a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M5 21l4-6 3 2 1-5-4-1-3 3M12 12l4 2 3-1M9 15l-1-4'), bell: CAM_SVG('M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0') }
+// cctv = Lucide 'cctv' (lucide-static 1.96, ISC).
+const CAM_ICON = { cctv: CAM_SVG('M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3zM2 19h3.76a2 2 0 0 0 1.8-1.1L9 15M2 21v-4M7 9h.01'), video: CAM_SVG('M2 5h14v14H2zM16 10l6-4v12l-6-4Z'), expand: CAM_SVG('M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6'), snap: CAM_SVG('M2 7h5l2-3h6l2 3h5v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0'), run: CAM_SVG('M13 4a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0M5 21l4-6 3 2 1-5-4-1-3 3M12 12l4 2 3-1M9 15l-1-4'), bell: CAM_SVG('M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0') }
 const camSize = (c, draft) => kkSizeFor(c, draft || S.settings.cardSizes || {})
 const sizeDevices = () => (S.ha.kitchen || []).concat(S.ha.cameras || [])
 const cams = { snaps: new Map(), io: null, seen: new Set(), timer: 0 }
