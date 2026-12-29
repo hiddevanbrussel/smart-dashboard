@@ -44,6 +44,8 @@ function overlay() {
       body = matchSheet()
     } else if (m.type === 'waste') {
       body = wasteSheet()
+    } else if (m.type === 'vacuum') {
+      body = vacuumControls(m.id)
     } else if (m.type === 'devcats') {
       body = devCatsSheet()
     } else if (m.type === 'housepick') {

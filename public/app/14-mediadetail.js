@@ -369,15 +369,15 @@ function paintCss(code) {
   return n === 1 ? cols[0] : `conic-gradient(${cols.map((c, i) => `${c} ${(i * 360 / n).toFixed(2)}deg ${((i + 1) * 360 / n).toFixed(2)}deg`).join(',')})`
 }
 function iconPicker(id) {
-  const l = S.ha.lights.find(x => x.id === id) || S.ha.media.find(x => x.id === id) || (S.ha.covers || []).find(x => x.id === id) || (S.ha.climates || []).find(x => x.id === id) || (S.ha.kitchen || []).find(x => x.id === id) || (S.ha.cameras || []).find(x => x.id === id)
+  const l = S.ha.lights.find(x => x.id === id) || S.ha.media.find(x => x.id === id) || (S.ha.covers || []).find(x => x.id === id) || (S.ha.climates || []).find(x => x.id === id) || (S.ha.kitchen || []).find(x => x.id === id) || (S.ha.cameras || []).find(x => x.id === id) || vacuumCards().find(x => x.id === id)
   if (!l) return ''
   if (isCamera(l)) return camSettings(l)
-  const cur = isCover(l) || isClimate(l) || isKitchen(l) ? '' : isMedia(l) ? mediaIconName(l) : lampIconName(l)
+  const cur = isCover(l) || isClimate(l) || isKitchen(l) || isVacuum(l) ? '' : isMedia(l) ? mediaIconName(l) : lampIconName(l)
   const custom = S.settings.lightNames?.[l.id] || ''
   return `<header><h3>${safe(l.name)}</h3>${button('close', 'Sluiten', icon('close'))}</header>
  <form class="nameForm" data-lampname="${safe(l.id)}"><label for="lampName">Naam</label><div><input id="lampName" name="name" maxlength="40" autocomplete="off" enterkeyhint="done" value="${safe(custom || l.name)}" placeholder="${safe(l.haName || l.name)}">${button('savename:' + l.id, 'Naam bewaren', 'Bewaar', 'saveName', ui.busy ? 'disabled' : '')}</div>
  <small>In Home Assistant: ${safe(l.haName || l.name)}${custom ? ' <span class="nowrap">· ' + button('savename:' + l.id + ':reset', 'Naam uit Home Assistant terugzetten', 'Terugzetten', 'link') + '</span>' : ''}</small></form>
-` + (S.ha.lights.some(x => x.id === l.id) || isKitchen(l) ? `<div class="box ctl"><div class="row">Tonen in Sage Home <button role="switch" class="switch" aria-label="${safe(l.name)} tonen in Sage Home" aria-checked="${!l.lampHidden}" data-action="hide:${safe(l.id)}"></button></div>${isKitchen(l) ? `<div class="row">Kaartgrootte<div class="seg csSeg" role="group" aria-label="Kaartgrootte">${[['small', 'Klein'], ['large', 'Groot']].map(([v, t]) => button('ksize:' + l.id + ':' + v, t, t, '', (ui.busy ? 'disabled ' : '') + 'aria-pressed="' + (kitchenSize(l) === v) + '"')).join('')}</div></div>` : ''}</div>` : '') + (isCover(l) || isClimate(l) || isKitchen(l) ? '' : ` <p class="muted">Kies een icoon</p><div class="symbols">` +
+` + (S.ha.lights.some(x => x.id === l.id) || isKitchen(l) || isVacuum(l) ? `<div class="box ctl"><div class="row">Tonen in Sage Home <button role="switch" class="switch" aria-label="${safe(l.name)} tonen in Sage Home" aria-checked="${!l.lampHidden}" data-action="hide:${safe(l.id)}"></button></div>${isKitchen(l) ? `<div class="row">Kaartgrootte<div class="seg csSeg" role="group" aria-label="Kaartgrootte">${[['small', 'Klein'], ['large', 'Groot']].map(([v, t]) => button('ksize:' + l.id + ':' + v, t, t, '', (ui.busy ? 'disabled ' : '') + 'aria-pressed="' + (kitchenSize(l) === v) + '"')).join('')}</div></div>` : ''}</div>` : '') + (isCover(l) || isClimate(l) || isKitchen(l) || isVacuum(l) ? '' : ` <p class="muted">Kies een icoon</p><div class="symbols">` +
     Object.entries(isMedia(l) ? MEDIA_ICONS : LIGHT_ICONS).map(([k, v]) => button('seticon:' + l.id + ':' + k, v.label, v.svg + '<span>' + safe(v.label) + '</span>', '', 'aria-pressed="' + (cur === k) + '"' + (ui.busy ? ' disabled' : ''))).join('') +
     `</div>${button('seticon:' + l.id + ':', 'Standaard herstellen', 'Standaard herstellen', 'reset', ui.busy ? 'disabled' : '')}`)
 }

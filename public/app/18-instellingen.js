@@ -151,12 +151,12 @@ function sensorsPage() {
 }
 
 function lampSetPage() {
-  const devs = S.ha.lights.concat(S.ha.media || [], S.ha.covers || [], S.ha.climates || [], S.ha.kitchen || [], S.ha.cameras || [])
+  const devs = S.ha.lights.concat(S.ha.media || [], S.ha.covers || [], S.ha.climates || [], S.ha.kitchen || [], S.ha.cameras || [], vacuumCards())
   const withArea = devs.filter(d => !(isMedia(d) && d.areaId === '_none'))
   const loose = (S.ha.media || []).filter(m => m.areaId === '_none')
   const areas = [...new Map(withArea.map(l => [l.areaId, l.area || 'Zonder ruimte'])).entries()]
   const sw = (d, on) => `<button role="switch" class="switch" aria-label="${safe(d.name)} tonen" aria-checked="${on}" data-action="hide:${d.id}" ${ui.busy ? 'disabled' : ''}></button>`
-  const row = d => `<div class="row sub"><span class="devName">${isCamera(d) ? CAM_ICON.cctv : isKitchen(d) ? KITCHEN_ICON[d.kind] : isClimate(d) ? climIcon(d) : isCover(d) ? coverIcon(d) : isMedia(d) ? mediaIcon(d) : LIGHT_ICONS[lampIconName(d)].svg}${safe(d.name)}</span>${sw(d, !d.lampHidden)}</div>`
+  const row = d => `<div class="row sub"><span class="devName">${isCamera(d) ? CAM_ICON.cctv : isVacuum(d) ? VAC_TILE_ICON : isKitchen(d) ? KITCHEN_ICON[d.kind] : isClimate(d) ? climIcon(d) : isCover(d) ? coverIcon(d) : isMedia(d) ? mediaIcon(d) : LIGHT_ICONS[lampIconName(d)].svg}${safe(d.name)}</span>${sw(d, !d.lampHidden)}</div>`
   let html = title('Kamers en apparaten', 'Kies welke kamers, lampen, spelers, rolluiken en camera\'s je onder Apparaten ziet. Verborgen lampen tellen niet mee bij Alles aan en Alles uit.')
   if (!devs.length) html += '<div class="box"><div class="row">Geen lampen of spelers gevonden</div></div>'
   for (const [id, name] of areas) {

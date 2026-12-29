@@ -25,7 +25,7 @@ const lampIconName = l => { const k = S.settings.lightIcons?.[l.id]; return LIGH
 const lampIcon = l => LIGHT_ICONS[lampIconName(l)].svg
 // Kamers uit Home Assistant op stabiele area_id; lampen zonder ruimte onder Overig (achteraan).
 function lightAreas() {
-  const visible = S.ha.lights.filter(l => !l.hidden).concat((S.ha.media || []).filter(m => !m.hidden), (S.ha.covers || []).filter(c => !c.hidden), (S.ha.climates || []).filter(c => !c.hidden), (S.ha.kitchen || []).filter(k => !k.hidden), (S.ha.cameras || []).filter(c => !c.hidden))
+  const visible = S.ha.lights.filter(l => !l.hidden).concat(vacuumCards().filter(v => !v.hidden), (S.ha.media || []).filter(m => !m.hidden), (S.ha.covers || []).filter(c => !c.hidden), (S.ha.climates || []).filter(c => !c.hidden), (S.ha.kitchen || []).filter(k => !k.hidden), (S.ha.cameras || []).filter(c => !c.hidden))
   const map = new Map()
   for (const l of visible) {
     if (!map.has(l.areaId)) map.set(l.areaId, { id: l.areaId, name: l.areaId === '_none' ? 'Overig' : l.area || 'Overig', lights: [] })
@@ -57,6 +57,7 @@ function devCategory(d) {
   if (isCamera(d)) return 'cameras'
   if (isCover(d)) return 'covers'
   if (isMedia(d)) return 'media'
+  if (isVacuum(d)) return 'vacuum'
   if (d.id.startsWith('switch.')) return 'switches'
   if (d.id.startsWith('light.')) return 'lights'
   return ''
@@ -69,6 +70,7 @@ function devValue(d, cat) {
     case 'cameras': return d.online === true ? true : d.online === false ? false : null
     case 'covers': return coverGone(d) ? null : Number.isFinite(d.position) ? d.position : d.state === 'closed' ? 0 : d.state === 'open' ? 100 : null
     case 'media': return lampGone(d) ? null : ['playing', 'buffering'].includes(d.state)
+    case 'vacuum': { const v = vacCardState(d); return v.gone ? null : v.busy }
     default: return lampGone(d) ? null : d.state === 'on'
   }
 }
@@ -78,7 +80,7 @@ function devRecords(areas) {
     if (seen.has(d.id)) continue
     seen.add(d.id)
     const category = devCategory(d)
-    out.push({ id: d.id, room: a.id, roomName: a.name, name: d.name, category, value: category ? devValue(d, category) : null })
+    out.push({ id: d.id, room: a.id, roomName: a.name, name: d.name, category, value: category ? devValue(d, category) : null, ...(category === 'vacuum' ? { status: vacCardState(d).text } : {}) })
   }
   return out
 }
@@ -101,7 +103,7 @@ function devGlyph(key) {
     case 'covers': return DEV_SVG('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M4 12h16M4 16h16"/>')
     case 'cameras': return CAM_ICON.cctv
     case 'appliances': return KITCHEN_ICON.dishwasher
-    case 'vacuum': return DEV_SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="9" r="2.5"/><path d="M7 16h10"/>')
+    case 'vacuum': return VAC_TILE_ICON
     case 'switches': return icon('plug')
     default: return ''
   }
@@ -129,12 +131,14 @@ function lightsPage() {
   const keep = new Set(res.items.map(x => x.id))
   const filtered = !!(res.active || (ui.lightSearch && (ui.lightQuery || '').trim()))
   const shown = areas.filter(a => !ui.devRoom || a.id === ui.devRoom).map(a => ({ ...a, lights: a.lights.filter(l => keep.has(l.id)) })).filter(a => a.lights.length)
-  const roomName = ui.devRoom ? areas.find(a => a.id === ui.devRoom)?.name || 'Apparaten' : 'Apparaten'
+  const roomName = ui.devRoom ? areas.find(a => a.id === ui.devRoom)?.name || 'Alle kamers' : 'Alle kamers'
   const find = button('lightfind', ui.lightSearch ? 'Zoeken sluiten' : 'Zoeken', icon(ui.lightSearch ? 'close' : 'search'), 'agBtn' + (ui.lightSearch ? ' on' : ''), 'aria-expanded="' + !!ui.lightSearch + '"')
   const editBtn = button('lightedit', edit ? 'Klaar met wijzigen' : 'Wijzig: namen, iconen en categorieën', edit ? 'Klaar' : 'Wijzig', 'lightEdit' + (edit ? ' on' : ''), (all.length ? '' : 'disabled ') + 'aria-pressed="' + edit + '"')
-  const title = `<button class="devTitle" data-action="devmenu" aria-haspopup="menu" aria-expanded="${!!ui.devMenu}" aria-label="Kamer kiezen, nu ${safe(ui.devRoom ? roomName : 'alle kamers')}"><span>${safe(roomName)}</span>${DEV_CHEVRON}</button>`
+  // Titel 'Apparaten ⌄' is de kiezer en blijft altijd kort; de gekozen kamer staat eronder (lange kamernamen passen zo).
+  const title = `<button class="devTitle" data-action="devmenu" aria-haspopup="menu" aria-expanded="${!!ui.devMenu}" aria-label="Kamer kiezen, nu ${safe(ui.devRoom ? roomName : 'alle kamers')}"><span>Apparaten</span>${DEV_CHEVRON}</button>`
+  const sub = ui.devRoom ? `<button class="devRoomName" data-action="devmenu" tabindex="-1" aria-hidden="true">${safe(roomName)}</button>` : ''
   const menu = ui.devMenu ? `<button class="devShade" data-action="devmenu" tabindex="-1" aria-hidden="true"></button><div class="devMenu" role="menu" aria-label="Kamers">${[{ id: '', name: 'Alle kamers' }, ...areas].map(a => `<button role="menuitemradio" data-action="devroom:${safe(a.id)}" aria-checked="${(ui.devRoom || '') === a.id}"><span>${safe(a.name)}</span>${(ui.devRoom || '') === a.id ? icon('check') : ''}</button>`).join('')}</div>` : ''
-  let html = `<div class="lightsHead pageHead devHead"><h1>${title}</h1><div class="headBtns">${find}${editBtn}</div>${menu}</div>`
+  let html = `<div class="lightsHead pageHead devHead"><h1>${title}</h1><div class="headBtns">${find}${editBtn}</div>${menu}</div>${sub ? `<div class="devRoomRow">${sub}</div>` : ''}`
   if (!S.ha.connected) html += '<p class="pageSub" aria-live="polite">Niet verbonden</p>'
   if (res.chips.length) html += `<div class="filterbar devBar" role="group" aria-label="Filter op soort"><div class="scrolltags devCats">${res.chips.map(c => button('devcat:' + c.key, c.label + ', ' + c.status, `<i aria-hidden="true" style="--tone:${DEV_TONE[c.key]}">${devGlyph(c.key)}</i><span>${safe(c.label)}<small>${safe(c.status)}</small></span>`, 'tag devCat', 'aria-pressed="' + (res.active === c.key) + '"')).join('')}</div></div>`
   if (ui.lightSearch) html += `<label class="mSearch lsearch">${icon('search')}<input type="search" data-field="lightq" placeholder="Zoek een apparaat of kamer" aria-label="Zoek een apparaat of kamer" value="${safe(ui.lightQuery || '')}"></label>`
@@ -152,6 +156,7 @@ function lightsPage() {
       if (isClimate(l)) return climTile(l, '', edit)
       if (isKitchen(l)) return kitchenTile(l, { edit })
       if (isCamera(l)) return camTile(l, { edit })
+      if (isVacuum(l)) return vacTile(l, a, edit)
       if (isCover(l)) {
         // Rolluik: de hele tegel opent de bediening (nooit een snelle motoropdracht vanuit de lijst).
         const gone = coverGone(l), open = isActive(l), text = edit ? 'Naam wijzigen' : coverText(l), go2 = edit ? 'lampicon:' + l.id : 'cover:' + l.id
@@ -175,10 +180,60 @@ function lightsPage() {
         button(edit ? 'lampicon:' + l.id : 'lamp:' + l.id, (edit ? 'Naam en icoon wijzigen, ' : '') + a.name + ', ' + l.name + ', ' + text, `<span><b>${safe(l.name)}</b><small>${safe(text)}</small></span>`, 'tileOpen', 'aria-haspopup="dialog"' + dis) + '</div>'
     }).join('') + '</div>'
   }
-  const hidden = S.ha.lights.filter(l => l.hidden).length + (S.ha.media || []).filter(m => m.hidden).length + (S.ha.covers || []).filter(c => c.hidden).length + (S.ha.climates || []).filter(c => c.hidden).length
+  const hidden = vacuumCards().filter(v => v.hidden).length + S.ha.lights.filter(l => l.hidden).length + (S.ha.media || []).filter(m => m.hidden).length + (S.ha.covers || []).filter(c => c.hidden).length + (S.ha.climates || []).filter(c => c.hidden).length
   html += button('go:lampset', 'Kamers en apparaten kiezen', icon('sliders') + 'Kamers en apparaten kiezen' + (hidden ? '<small>' + hidden + ' verborgen</small>' : ''), 'chip wide')
   // Tablet: hetzelfde raster en dezelfde tegels over de volle breedte (4 kolommen liggend, 3 staand), zonder zijpaneel.
   if (tablet) return `<div class="phone tab tabPage lightsPage"><div class="tabUnit"><div class="tabScreen" ${ui.modal ? 'inert' : ''}><div class="scroll tScroll">${banner()}${html}</div>${nav('lights')}</div></div>${tabOverlay()}</div>`
   return `<div class="phone lightsPage hasnav"><div ${ui.modal ? 'inert' : ''}><div class="scroll">${banner()}${html}</div>${nav('lights')}</div>${overlay()}</div>`
+}
+
+// ---------- Robotstofzuiger op Apparaten ----------
+// Kaart per vacuum.* uit Home Assistant. Is het de Valetudo-robot van Sage Home (id bevat 'valetudo'), dan komen status en
+// bediening van Valetudo zelf (rijker: voortgang, kamers) en opent de kaart de Robot-pagina. Zonder HA-entiteit maar met
+// Valetudo ingesteld: één kaart 'vacuum.sage_robot' bij Overig.
+const isVacuum = d => d.id.startsWith('vacuum.')
+const vacLinked = v => !!S.robot?.configured && (v.id === 'vacuum.sage_robot' || /valetudo/.test(v.id))
+function vacuumCards() {
+  const list = (S.ha.vacuums || []).slice()
+  if (S.robot?.configured && !list.some(v => /valetudo/.test(v.id))) {
+    const hid = (S.settings.hiddenLights || []).includes('vacuum.sage_robot')
+    list.push({ id: 'vacuum.sage_robot', name: S.robot.model || 'Robot', state: S.robot.status?.value || 'unavailable', battery: S.robot.battery ?? null, area: '', areaId: '_none', canStart: true, canPause: true, canDock: true, hidden: hid, lampHidden: hid })
+  }
+  return list.map(v => ({ ...v, name: S.settings.lightNames?.[v.id] || v.name }))
+}
+// Eén toestand voor kaart, filter en knop: tekst, bezig, kan starten, onbereikbaar.
+function vacCardState(v) {
+  const linked = vacLinked(v), r = S.robot
+  const st = linked ? (r.connected ? r.status?.value : 'unavailable') : v.state
+  const gone = !S.ha.connected && !linked || !st || st === 'unavailable' || st === 'unknown'
+  const busy = ['cleaning', 'moving', 'returning'].includes(st)
+  const prog = linked && (st === 'cleaning' || st === 'paused') ? r.session?.progress ?? null : null
+  const batt = linked ? r.battery : v.battery
+  const base = gone ? 'Niet bereikbaar' : st === 'cleaning' ? 'Schoonmaak' : st === 'returning' ? 'Terug naar station' : statusLabels[st] || st
+  const text = base + (prog != null ? ' · ' + prog + '%' : ['docked', 'idle', 'charging'].includes(st) && batt != null ? ' · ' + batt + '%' : '')
+  const canGo = !gone && ['idle', 'docked', 'paused', 'charging'].includes(st) && (linked || v.canStart)
+  const canPause = !gone && (st === 'cleaning' || st === 'moving') && (linked || v.canPause)
+  return { st, gone, busy, text, canGo, canPause, linked, error: st === 'error' }
+}
+const VAC_TILE_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6.6 9.6a6.4 6.4 0 0 1 10.8 0"/><circle cx="12" cy="13.5" r="2"/></svg>'
+function vacTile(v, a, edit) {
+  const s = vacCardState(v)
+  const open = edit ? 'lampicon:' + v.id : s.linked ? 'go:robot' : 'vacuum:' + v.id
+  const quick = edit ? 'lampicon:' + v.id : s.canPause ? 'vacact:' + v.id + ':pause' : s.canGo ? 'vacact:' + v.id + ':start' : ''
+  const qLabel = edit ? 'Naam wijzigen voor ' + v.name : v.name + (s.canPause ? ' pauzeren' : s.canGo ? (s.st === 'paused' ? ' hervatten' : ' starten') : ', ' + s.text)
+  const text = edit ? 'Naam wijzigen' : s.text
+  return `<div class="lightTile vac" data-on="${s.busy}" data-gone="${s.gone}" data-err="${s.error}" data-lamp="${safe(v.id)}">` +
+    button(quick || open, qLabel, VAC_TILE_ICON, 'tileToggle', (edit ? 'aria-haspopup="dialog"' : 'aria-pressed="' + s.busy + '"') + (!edit && !quick ? ' disabled' : '')) +
+    button(open, (edit ? 'Naam wijzigen, ' : '') + a.name + ', ' + v.name + ', ' + text + (s.linked && !edit ? ', robot openen' : ''), `<span><b>${safe(v.name)}</b><small>${safe(text)}</small></span>`, 'tileOpen', (s.linked && !edit ? '' : 'aria-haspopup="dialog"') + (s.gone && !edit && !s.linked ? ' disabled' : '')) + '</div>'
+}
+// Venster voor een stofzuiger die alleen in Home Assistant zit: starten, pauzeren, naar het station.
+function vacuumControls(id) {
+  const v = vacuumCards().find(x => x.id === id)
+  if (!v) return `<header><h3>Stofzuiger</h3>${button('close', 'Sluiten', icon('close'))}</header><p class="notice">Niet meer gevonden.</p>`
+  const s = vacCardState(v), busy = ui.busy ? ' disabled' : ''
+  return `<header><h3>${safe(v.name)}</h3>${button('close', 'Sluiten', icon('close'))}</header><p class="notice" aria-live="polite">${safe(s.text)}</p><div class="vacBtns">` +
+    (v.canStart ? button('vacact:' + id + ':start', s.st === 'paused' ? 'Hervatten' : 'Starten', s.st === 'paused' ? 'Hervatten' : 'Starten', 'chip primary', (s.canGo ? '' : 'disabled') + busy) : '') +
+    (v.canPause ? button('vacact:' + id + ':pause', 'Pauzeren', 'Pauzeren', 'chip', (s.canPause ? '' : 'disabled') + busy) : '') +
+    (v.canDock ? button('vacact:' + id + ':dock', 'Naar station', 'Naar station', 'chip', (!s.gone && s.st !== 'docked' && s.st !== 'returning' ? '' : 'disabled') + busy) : '') + '</div>'
 }
 

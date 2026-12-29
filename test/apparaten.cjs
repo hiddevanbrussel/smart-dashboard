@@ -31,7 +31,7 @@ const names = p => p.evaluate(() => [...document.querySelectorAll('.lightGrid .l
   try {
     await start()
     const p = await page()
-    ok('titel Apparaten met kiezer, geen oude kamerknoppen', await p.evaluate(() => document.querySelector('.devTitle span')?.textContent === 'Apparaten' && !document.querySelector('[data-action^="lfilter:"]')))
+    ok('titel Apparaten ⌄ als kiezer, geen kamerregel bij alle kamers, geen oude kamerknoppen', await p.evaluate(() => document.querySelector('.devTitle span')?.textContent === 'Apparaten' && !document.querySelector('.devRoomName') && !document.querySelector('[data-action^="lfilter:"]')))
     ok('precies één rij categorieën', await p.evaluate(() => document.querySelectorAll('.devCats').length === 1))
     const c0 = await chips(p)
     ok('categorieën met status: ' + c0.join(' | '), c0.some(c => c.startsWith('lights=')) && c0.some(c => c.startsWith('climate=')))
@@ -49,7 +49,7 @@ const names = p => p.evaluate(() => [...document.querySelectorAll('.lightGrid .l
     // Apparaten → Keuken → Lampen, Kookeiland uitzetten: telling wijzigt, detail blijft open.
     await p.evaluate(() => handle('devmenu')); await p.waitForTimeout(150)
     await p.click('[data-action="devroom:keuken"]'); await p.waitForTimeout(300)
-    ok('titel = Keuken, geen dubbele kamerkop', await p.evaluate(() => document.querySelector('.devTitle span').textContent === 'Keuken' && !document.querySelector('.lgroup')))
+    ok('titel blijft Apparaten, Keuken eronder, geen dubbele kamerkop', await p.evaluate(() => document.querySelector('.devTitle span').textContent === 'Apparaten' && document.querySelector('.devRoomName')?.textContent === 'Keuken' && !document.querySelector('.lgroup')))
     await p.click('[data-action="devcat:lights"]'); await p.waitForTimeout(300)
     const before = (await chips(p)).find(c => c.startsWith('lights='))
     ok('Keuken + Lampen: alleen lampen (' + (await names(p)).join(', ') + ')', (await names(p)).every(n => ['Kookeiland', 'Koffiecorner'].includes(n)))
@@ -91,6 +91,24 @@ const names = p => p.evaluate(() => [...document.querySelectorAll('.lightGrid .l
     // Offline apparaat blijft meetellen als aanwezig.
     ok('onbeschikbare lamp blijft zichtbaar en Lampen meldt deels onbekend', (await names(p)).includes('Hal plafond') && (await chips(p)).some(c => c.startsWith('lights=') && c.includes('onbekend')))
     ok('filters sturen geen opdrachten', p.posts.length === 0)
+    // Robotstofzuigers: kaarten, categorie, starten/pauzeren/naar station via HA; Valetudo-robot opent de Robot-pagina.
+    await p.evaluate(() => { handle('devmenu'); handle('devroom:') }); await p.waitForTimeout(200)
+    await p.evaluate(() => handle('devcat:vacuum')); await p.waitForTimeout(300)
+    const vac = await p.evaluate(() => [...document.querySelectorAll('.lightTile.vac')].map(t => t.dataset.lamp))
+    ok('stofzuigerkaarten: ' + vac.join(', '), vac.includes('vacuum.boven') && vac.includes('vacuum.valetudo_simrobot'))
+    ok('categorie Stofzuiger 0 actief', (await chips(p)).some(c => c === 'vacuum=0 actief*'))
+    await p.click('.lightTile.vac[data-lamp="vacuum.boven"] .tileToggle'); await p.waitForTimeout(1200)
+    ok('icoon start de stofzuiger (Schoonmaak, 1 actief)', await p.evaluate(() => document.querySelector('.lightTile.vac[data-lamp="vacuum.boven"] small').textContent === 'Schoonmaak') && (await chips(p)).includes('vacuum=1 actief*'))
+    await p.click('.lightTile.vac[data-lamp="vacuum.boven"] .tileOpen'); await p.waitForTimeout(300)
+    await p.click('aside [data-action="vacact:vacuum.boven:pause"]'); await p.waitForTimeout(1000)
+    ok('venster: pauzeren', await p.evaluate(() => document.querySelector('aside .notice').textContent.startsWith('Gepauzeerd')))
+    await p.click('aside [data-action="vacact:vacuum.boven:dock"]'); await p.waitForTimeout(800)
+    ok('venster: naar station', await p.evaluate(() => /station/i.test(document.querySelector('aside .notice').textContent)))
+    await p.evaluate(() => handle('close')); await p.waitForTimeout(200)
+    await p.click('.lightTile.vac[data-lamp="vacuum.valetudo_simrobot"] .tileOpen'); await p.waitForTimeout(400)
+    ok('Valetudo-robot opent de Robot-pagina', await p.evaluate(() => ui.page === 'robot'))
+    await p.evaluate(() => go('lights')); await p.waitForTimeout(400)
+    await p.evaluate(() => handle('devcat:vacuum'))
     // Categorieën aanpassen
     await p.evaluate(() => handle('lightedit')); await p.waitForTimeout(200)
     ok('Wijzig: knop Categorieën aanpassen', await p.evaluate(() => !!document.querySelector('[data-action="modal:devcats"]')))

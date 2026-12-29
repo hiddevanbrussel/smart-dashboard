@@ -92,9 +92,10 @@ Volledige thuisapp: Node-server (geen npm-pakketten) plus een app in de browser.
 
 ## Apparaten-filters (pakket Apparaten-Filters)
 - `public/filters.js` (uit het pakket, global `Filters`): `select(records, {room, category, query, prefs})` → `{active, items, chips}`; `preferences()`, `labels`, `keys`. Puur, zonder DOM. Unit: `node test/filters.cjs`.
-- `09-verlichting.js`: `devRecords(lightAreas())` (één record per kaart, stabiele ids; `devCategory`/`devValue`, onbekend/onbereikbaar = null). `lightsPage()`: titelknop met kamermenu (`devmenu`, `devroom:<area_id|leeg>`), één rij `.devCats` (`devcat:<key>`, nogmaals = wissen), zoeken (mobiel en tablet), EN-combinatie; enkele kamer zonder kamerkop; lege status.
+- `09-verlichting.js`: `devRecords(lightAreas())` (één record per kaart, stabiele ids; `devCategory`/`devValue`, onbekend/onbereikbaar = null). `lightsPage()`: titel 'Apparaten ⌄' is de knop voor het kamermenu (`devmenu`, `devroom:<area_id|leeg>`); de gekozen kamer staat als regel eronder (`.devRoomName`), één rij `.devCats` (`devcat:<key>`, nogmaals = wissen), zoeken (mobiel en tablet), EN-combinatie; enkele kamer zonder kamerkop; lege status.
 - State: `ui.devRoom`, `ui.devCat`, `ui.devMenu`, `ui.devPrefs`, `ui.devDraft`. Rij-scroll via het bestaande `ui.tagX`-mechanisme (`devRail`). Escape/Tab sluit het menu, pijltjes lopen erdoor.
 - Wijzig → Categorieën aanpassen (`modal:devcats`, `devmove`, `devshow`, `devreset`, `devcancel`, `devsave`). Opslag per aanmelding: `GET/PUT /api/devfilters` (`store.data.devFilters[navKey]`).
+- Robotstofzuiger: `vacuumCards()`/`vacCardState()`/`vacTile()` in `09-verlichting.js`. `vacuum.*` uit HA (`ha.vacuums()` met kamer, `canStart/canPause/canDock`); id met 'valetudo' = de Sage-robot (status uit Valetudo, kaart opent Robot-pagina, opdrachten via `/api/robot/command`). Andere: `POST /api/vacuum {entity_id, action: start|pause|dock}`, venster `modal:vacuum`. Zonder HA-entiteit maar met Valetudo: virtuele `vacuum.sage_robot`. Let op: `vacState()` bestaat al (Dreame-laag op Thuis); `dev/check-order.cjs` meldt nu ook dubbele namen.
 - Menuknop Klimaat (nav `climate`) zet `ui.devCat = 'climate'`. Test: `node test/apparaten.cjs` (36 controles, poort 8095).
 
 ## Lampvenster in twee schermen

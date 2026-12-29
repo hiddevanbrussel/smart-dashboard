@@ -183,6 +183,15 @@ function devRail(key) {
   ui.tagFrom = rail.scrollLeft
   ui.tagX = el ? Math.max(0, rail.scrollLeft + (el.getBoundingClientRect().left - rail.getBoundingClientRect().left) - (rail.clientWidth - el.offsetWidth) / 2) : rail.scrollLeft
 }
+// Robotstofzuiger: Valetudo-robot via /api/robot/command, andere via Home Assistant (/api/vacuum).
+on(['vacact'], (arg, kind, a) => {
+  const i = arg.lastIndexOf(':'), id = arg.slice(0, i), how = arg.slice(i + 1)
+  const v = vacuumCards().find(x => x.id === id)
+  if (!v) return
+  if (vacLinked(v)) return act(a, () => call('POST', '/api/robot/command', { action: how === 'dock' ? 'home' : how === 'pause' ? 'pause' : 'start' }))
+  return act(a, () => call('POST', '/api/vacuum', { entity_id: id, action: how }))
+})
+on(['vacuum'], arg => { ui.modal = { type: 'vacuum', id: arg }; render() })
 on(['devmenu'], () => {
   ui.devMenu = !ui.devMenu
   render()

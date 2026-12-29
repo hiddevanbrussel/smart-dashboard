@@ -130,6 +130,9 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     st('camera.achtertuin', 'idle', { friendly_name: 'Achtertuin', supported_features: 0 }),
     st('camera.zolder', 'unavailable', { friendly_name: 'Zolder', supported_features: 2 }),
     st('camera.valetudo_map_data', 'idle', { friendly_name: 'Valetudo kaart' }),
+    // Robotstofzuigers: de Valetudo-robot ook via HA (wordt aan de Sage-robot gekoppeld) en een losse HA-stofzuiger.
+    st('vacuum.valetudo_simrobot', 'docked', { friendly_name: 'Valetudo D10S Pro', battery_level: 100, supported_features: 8192 | 4 | 16 }),
+    st('vacuum.boven', 'docked', { friendly_name: 'Robot boven', battery_level: 87, supported_features: 8192 | 4 | 16 }),
     // Tuya-strip (zoals tuya-local): kleurcombinatie als paint-code, vaste scènes, en een invoerlijst met bewaarde combinaties.
     st('light.ledstrip', 'on', { friendly_name: 'Ledstrip', brightness: 168, supported_color_modes: ['color_temp', 'hs'], color_mode: 'hs', rgb_color: [255, 105, 180], color_temp_kelvin: null, min_color_temp_kelvin: 2700, max_color_temp_kelvin: 6500, effect_list: ['Scene', 'Music', 'off'], effect: 'off' }),
     st('text.ledstrip_paint', 'AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', { friendly_name: 'Ledstrip Paint' }),
@@ -454,7 +457,12 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
             if (m.service === 'set_temperature') setTimeout(() => set(id, s.state, Object.fromEntries(['temperature', 'target_temp_low', 'target_temp_high'].filter(k => k in d).map(k => [k, d[k]]))), 40)
             continue
           }
-          if (m.domain === 'cover') {
+          if (m.domain === 'vacuum') {
+            const to = { start: 'cleaning', pause: 'paused', return_to_base: 'returning', stop: 'idle' }[m.service]
+            if (to) setTimeout(() => set(id, to, {}), 30)
+            if (to === 'returning') setTimeout(() => states.get(id)?.state === 'returning' && set(id, 'docked', {}), 3000)
+            continue
+          } else if (m.domain === 'cover') {
             // Gesimuleerde motor: 2% per stap, de stand komt via state_changed terug zoals bij Home Assistant.
             clearInterval(motors.get(id))
             const a = s.attributes, pos = Number.isFinite(a.current_position)
