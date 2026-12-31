@@ -44,7 +44,7 @@ function printerTile(p, a, edit, fav) {
     button(open, label, PRINTER_ICON, 'tileToggle', 'aria-haspopup="dialog"') +
     button(open, label, `<span><b>${safe(p.name)}</b><small>${safe(edit ? 'Wijzigen' : status)}</small></span>`, 'tileOpen', 'aria-haspopup="dialog"') + '</div>'
   const cap = prCaption(p, m)
-  return `<div class="prCard${fav ? ' fav' : ''}" data-pstate="${p.state}" data-lamp="${safe(p.id)}">${button(open, label, `<span class="prTop"><b>${safe(p.name)}</b>${icon('arrow')}</span><small class="prObj">${safe(p.object || p.area || (edit ? 'Wijzigen' : ''))}</small><span class="prBody"><span class="prText"><strong>${safe(m.state === 'completed' ? '✓ Print voltooid' : m.headline)}</strong>${cap && !(m.state === 'paused' && m.headline === 'Gepauzeerd') ? `<small>${safe(cap)}</small>` : ''}</span>${prGlyph(p, m)}</span>${prMeter(m, 'Voortgang ' + p.name)}`, 'prOpen', 'aria-haspopup="dialog"')}</div>`
+  return `<div class="prCard${fav ? ' prFav' : ''}" data-pstate="${p.state}" data-lamp="${safe(p.id)}">${button(open, label, `<span class="prTop"><b>${safe(p.name)}</b>${icon('arrow')}</span><small class="prObj">${safe(p.object || p.area || (edit ? 'Wijzigen' : ''))}</small><span class="prBody"><span class="prText"><strong>${safe(m.state === 'completed' ? '✓ Print voltooid' : m.headline)}</strong>${cap && !(m.state === 'paused' && m.headline === 'Gepauzeerd') ? `<small>${safe(cap)}</small>` : ''}</span>${prGlyph(p, m)}</span>${prMeter(m, 'Voortgang ' + p.name)}`, 'prOpen', 'aria-haspopup="dialog"')}</div>`
 }
 
 // Favorieten: handmatig vastgezet ('printer') toont alle printers; automatisch bij actieve of net voltooide print.
@@ -130,7 +130,7 @@ function printersPage() {
   if (!cfg) return frame('', topbar('3D-printer'), html + '<p class="notice">Ophalen…</p>', 'more')
   if (cfg.error) html += `<p class="warn" role="alert">${safe(cfg.error)}</p>`
   if (!d) {
-    html += cfg.printers.length ? '<div class="box">' + cfg.printers.map(p => line('predit:' + p.id, 'print', p.name, (printers().find(x => x.key === p.id) ? Printer.labels[printers().find(x => x.key === p.id).state] : '') + ' · ' + Object.keys(p.fields).length + ' velden')).join('') + '</div>' : '<p class="notice">Nog geen 3D-printer gekoppeld.</p>'
+    html += cfg.printers.length ? cfg.printers.map(p => line('predit:' + p.id, 'print', p.name, (printers().find(x => x.key === p.id) ? Printer.labels[printers().find(x => x.key === p.id).state] : '') + ' · ' + Object.keys(p.fields).length + ' velden')).join('') : '<p class="notice">Nog geen 3D-printer gekoppeld.</p>'
     if (cfg.printers.length < 5) html += `<h4>Printer toevoegen</h4><div class="box ctl"><label class="fieldLbl">Statussensor van de printer${prEntSelect('newstate', ui.prNewState || '', cfg.entities, '', /^(sensor|select|text)\./)}</label><div class="devCatBtns">${button('prsuggest', 'Voorstel maken', 'Voorstel maken', 'chip primary', ui.prNewState ? '' : 'disabled')}</div></div>`
     return frame('', topbar('3D-printer'), html, 'more')
   }
