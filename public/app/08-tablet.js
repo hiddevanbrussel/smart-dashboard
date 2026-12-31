@@ -60,9 +60,12 @@ function tabletHome() {
   const h = homeParts(), rest = tabIdle.asleep
   const binHit = h.groups.length ? button('modal:waste', 'Ophaaldag bekijken, ' + h.groups.map(d => d.when + ' ' + wasteNames(d.types)).join('; '), '', 'binHit tBin') : ''
   const list = (S.settings.favorites || []).filter(favAvail)
+  if (!list.includes('printer') && printerFavs(false)) list.push('printer-auto')
   const tall = k => k === 'robot' || k === 'lights'
+  // 3D-printer: één hoge tegel per printer (zelfde breedte als Verlichting en Dreame).
+  const cell = k => k === 'printer' || k === 'printer-auto' ? printerFavList(k === 'printer').map(c => `<div class="tCell tall">${c}</div>`).join('') : `<div class="tCell${tall(k) ? ' tall' : ''}">${k === 'agenda' ? agRow() : k === 'music' ? musicCard() : favCard(k)}</div>`
   const favs = `<div class="favHead">${'<h3>Favorieten</h3>'}${button('modal:favs', 'Favorieten aanpassen', '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>', 'favAdd')}</div>` +
-    (list.length ? `<div class="favs tFavs">${list.map(k => `<div class="tCell${tall(k) ? ' tall' : ''}">${k === 'agenda' ? agRow() : k === 'music' ? musicCard() : favCard(k)}</div>`).join('')}</div>` : '<p class="notice">Nog geen favorieten. Voeg ze toe met de plusknop.</p>')
+    (list.length ? `<div class="favs tFavs">${list.map(cell).join('')}</div>` : '<p class="notice">Nog geen favorieten. Voeg ze toe met de plusknop.</p>')
   const d = new Date(now())
   const date = d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' })
   return `<div class="phone tab front${rest ? ' rest' : ''}${rest && tabDimNow() ? ' tDim' : ''}" style="--homeSky:${ui.wxTop || h.bar}">

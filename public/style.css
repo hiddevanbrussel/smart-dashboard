@@ -857,14 +857,14 @@ button,a,input,select,label{touch-action:manipulation}
 @media (prefers-reduced-motion:reduce){.vac .meter::before{transition:none}}
 /* Favorieten: lampenkap en stofzuiger links uitgelijnd met de eerste letter van de titel (per apparaattype).
    De transparante randen van de afbeeldingen zijn verrekend in de translate. */
-.favs .fcard:is([data-fav=lights],[data-fav=robot]) .fopen{padding-left:14px;padding-right:14px;text-align:left}
-.favs .fcard:is([data-fav=lights],[data-fav=robot]) .fart{position:relative;display:flex;justify-content:flex-start;align-self:flex-start;margin:0;width:100%;height:80px;isolation:isolate}
-.favs .fcard:is([data-fav=lights],[data-fav=robot]) .fart img{position:absolute;left:0;margin:0;height:auto;object-fit:contain;object-position:left center}
+.favs .fcard:is([data-fav=lights],[data-fav=robot],[data-fav=printer]) .fopen{padding-left:14px;padding-right:14px;text-align:left}
+.favs .fcard:is([data-fav=lights],[data-fav=robot],[data-fav=printer]) .fart{position:relative;display:flex;justify-content:flex-start;align-self:flex-start;margin:0;width:100%;height:80px;isolation:isolate}
+.favs .fcard:is([data-fav=lights],[data-fav=robot],[data-fav=printer]) .fart img{position:absolute;left:0;margin:0;height:auto;object-fit:contain;object-position:left center}
 .favs .fcard[data-fav=lights] .fart img.lamp{top:0;width:76px;max-width:65%;transform:translateX(-10.5%)}
 .favs .fcard[data-fav=robot] .fart img.robot{top:50%;width:86px;max-width:68%;transform:translate(-9%,-50%)}
 .favs .fcard[data-fav=robot].running .fart::before,.favs .fcard[data-fav=robot].running .fart::after{left:min(35px,28%);width:min(80px,63%)}
 .favs .fcard[data-fav=robot].running .fart::after{width:min(92px,73%)}
-@media (max-width:365px){.favs .fcard:is([data-fav=lights],[data-fav=robot]) .fopen{padding-left:10px;padding-right:10px}.favs .fcard .fdim{width:calc(100% - 20px);margin-left:10px;margin-right:10px}}
+@media (max-width:365px){.favs .fcard:is([data-fav=lights],[data-fav=robot],[data-fav=printer]) .fopen{padding-left:10px;padding-right:10px}.favs .fcard .fdim{width:calc(100% - 20px);margin-left:10px;margin-right:10px}}
 
 /* ---------- Menu: paarse selectie die meebeweegt ---------- */
 nav{gap:0}
@@ -2482,3 +2482,26 @@ body:not(.dark) .lightsPage .devCat[aria-pressed=true] i{color:#fff}
 .phone.tab .prGlyph{width:84px;height:84px}
 .phone.tab .prBig{font-size:32px}.phone.tab .prObjName{font-size:18px}.phone.tab .prFacts strong{font-size:19px}.phone.tab .prFacts small,.phone.tab .prCap,.phone.tab .prRoom{font-size:14px}
 .phone.tab .prBtns .chip{font-size:16px}.phone.tab .fieldLbl{font-size:15px}
+
+/* 3D-printer als favoriet (ontwerp Printer-Balans): Dreame-tegel met generieke printerillustratie. */
+.favs .fcard[data-fav=printer] .fart img.machine{top:50%;width:56px;max-width:46%;transform:translate(-4%,-50%);filter:drop-shadow(0 5px 4px #120e2438)}
+.favs .fcard.prt strong{min-width:0}
+.favs .fcard.prt .prtName{min-width:0;text-align:left;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;white-space:normal}
+.favs .fcard.prt .fopen small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.favs .fcard.prt .fquick span,.dark .favs .fcard.prt .fquick span{background:var(--soft);color:var(--tone)}
+.favs .fcard.prt .fopen{min-width:0;overflow:hidden}
+.favs .fcard.prt .fopen strong{width:100%;gap:4px}
+.favs .fcard.prt .prtName{flex:1 1 auto}
+.favs .fcard.prt.fault .fopen small{color:var(--fink)}
+
+/* Volume per speaker bij gegroepeerde speakers (mediadetail) */
+.mpGroup{margin-top:4cqw;padding-top:3cqw;border-top:1px solid #ffffff22}
+.mpGroup h3{margin:0 0 2cqw;font-size:4.2cqw}
+.mpGRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:3cqw;padding:1.6cqw 0}
+.mpGName{grid-column:1;grid-row:1;justify-self:start;max-width:100%;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:3.9cqw}
+.mpGRow output{grid-row:1;grid-column:2;font-variant-numeric:tabular-nums;opacity:.75;font-size:3.6cqw}
+.mpGRow input{grid-column:1/-1;width:100%;height:36px;margin:0;-webkit-appearance:none;appearance:none;background:linear-gradient(to right,var(--mpAccent,#fff) var(--p,0%),#ffffff2e var(--p,0%)) center/100% 6px no-repeat;cursor:pointer;touch-action:pan-y}
+.mpGRow input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0006}
+.mpGRow input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0006}
+.mpGRow input:disabled{opacity:.4}
+.phone.tab .mpGroup h3{font-size:17px}.phone.tab .mpGName{font-size:16px}.phone.tab .mpGRow output{font-size:15px}

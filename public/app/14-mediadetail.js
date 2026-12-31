@@ -39,6 +39,7 @@ function mpCreate(m) {
   <div class="mpRow mpTransport"><button class="mpPrev" aria-label="Vorig nummer">${MPI.next}</button><button class="mpPlay"></button><button class="mpNext" aria-label="Volgend nummer">${MPI.next}</button></div>
   <div class="mpRow mpMa" hidden><button class="mpRooms" aria-haspopup="dialog"><span class="mpRoomsIcon"></span><span class="mpRoomsLabel"></span></button><button class="mpLib" aria-label="Muziekbibliotheek openen"><span>Bibliotheek</span>${MUSIC_EQ}</button></div>
   <div class="mpRow mpExtra"><button class="mpShuffle" aria-label="Willekeurig afspelen" aria-pressed="false">${MPI.shuffle}</button><label class="mpOut">${MPI.output}<span class="sr">Bron</span><select aria-label="Bron of uitvoer"></select></label><button class="mpPower"></button><button class="mpRepeat" aria-pressed="false"></button></div>
+  <div class="mpGroup" hidden><h3>Volume per speaker</h3><div class="mpGroupList"></div></div>
   <div class="mpUp" hidden><h3>Hierna</h3><div class="mpUpItem"></div></div>
  </div>
  <div class="mpVol"><div class="mpFill"></div><output class="mpPct"></output><div class="mpSlider" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Volume" aria-valuemin="0" aria-valuemax="100"></div><button class="mpMute"></button></div>
@@ -56,6 +57,19 @@ function mpCreate(m) {
   }
   el.addEventListener('scroll', () => requestAnimationFrame(volStop), { passive: true })
   q('.mpRooms').onclick = () => { ui.modal = { type: 'musicrooms', id: mp.id }; render() }
+  // Gegroepeerde speakers: per speaker een eigen schuif. Tijdens slepen alleen lokaal, bij loslaten één opdracht
+  // naar die speaker; mislukt → bevestigde waarde terug. De grote schuif blijft de hoofdspeler.
+  const gl = q('.mpGroupList')
+  const gPaint = r => { r.style.setProperty('--p', r.value + '%'); r.closest('.mpGRow').querySelector('output').textContent = r.value + '%' }
+  gl.addEventListener('input', e => { const r = e.target.closest('input[data-gvol]'); if (r) { r.dataset.drag = '1'; ui.dragging = true; gPaint(r) } })
+  gl.addEventListener('change', e => {
+    const r = e.target.closest('input[data-gvol]'); if (!r) return
+    const id = r.dataset.gvol, v = Number(r.value), x = S.ha.media.find(y => y.id === id)
+    delete r.dataset.drag; ui.dragging = false
+    const tasks = x?.muted && v > 0 && x.can.mute ? [mpSend(id, 'mute', false)] : []
+    tasks.push(mpSend(id, 'volume', v))
+    Promise.all(tasks).catch(() => { const y = S.ha.media.find(z => z.id === id); r.value = y ? (y.muted ? 0 : y.volume ?? 0) : r.value; gPaint(r) }).finally(flushDirty)
+  })
   q('.mpLib').onclick = () => { closeModal(); go('music') }
   q('.mpPlay').onclick = () => { const x = cur(); if (x) mpSend(x.id, ['off', 'standby'].includes(x.state) && x.can.on ? 'on' : 'play_pause').catch(() => {}) }
   q('.mpPrev').onclick = () => mpSend(mp.id, 'previous').catch(() => {})
@@ -240,6 +254,7 @@ function mpUpdate() {
   q('.mpExtra').hidden = !shownExtra
   q('.mpExtra').classList.toggle('few', shownExtra < 3)
   q('.mpTransport').classList.toggle('few', !m.can.prev && !m.can.next)
+  mpGroupVolumes(m, on && !gone)
   // Volume: bevestigde waarde terug (niet tijdens slepen; bindVolume negeert dat zelf).
   const vb = q('.mpVol')
   vb.hidden = !m.can.volume
@@ -248,6 +263,26 @@ function mpUpdate() {
   q('.mpMute').disabled = gone || off
   if (m.can.volume) mp.vol.sync(m.muted ? 0 : m.volume ?? 0)
   mpSetArt(m)
+}
+// Volume per speaker als de speler met andere speakers is gegroepeerd (group_members van Home Assistant).
+function mpGroupVolumes(m, live) {
+  const box = mp.el.querySelector('.mpGroup'), list = box.querySelector('.mpGroupList')
+  const ids = (m.group || []).filter(id => S.ha.media.some(x => x.id === id))
+  const members = ids.length > 1 ? ids.map(id => S.ha.media.find(x => x.id === id)).filter(x => x.can.volume) : []
+  box.hidden = !live || members.length < 2
+  if (box.hidden) return
+  const key = members.map(x => x.id).join('|')
+  if (list.dataset.key !== key) {
+    list.dataset.key = key
+    list.innerHTML = members.map(x => `<div class="mpGRow"><span class="mpGName">${safe(musicLabel(x))}</span><input type="range" min="0" max="100" step="1" data-gvol="${safe(x.id)}" aria-label="Volume ${safe(x.name)}"><output></output></div>`).join('')
+  }
+  for (const x of members) {
+    const r = list.querySelector(`input[data-gvol="${CSS.escape(x.id)}"]`)
+    if (!r || r.dataset.drag) continue
+    const v = lampGone(x) ? 0 : x.muted ? 0 : Math.round(x.volume ?? 0)
+    r.value = v; r.disabled = lampGone(x); r.setAttribute('aria-valuetext', v + '%')
+    r.style.setProperty('--p', v + '%'); r.closest('.mpGRow').querySelector('output').textContent = lampGone(x) ? '—' : v + '%'
+  }
 }
 function syncMediaDetail() {
   const slot = main.querySelector('.mpSlot')

@@ -48,8 +48,24 @@ function printerTile(p, a, edit, fav) {
 }
 
 // Favorieten: handmatig vastgezet ('printer') toont alle printers; automatisch bij actieve of net voltooide print.
-function printerFavs(pinned) {
-  return printers().filter(p => pinned || (p.auto && prModel(p).favorite)).map(p => printerTile(p, null, false, true)).join('')
+const printerFavList = pinned => printers().filter(p => pinned || (p.auto && prModel(p).favorite)).map(printerFav)
+const printerFavs = pinned => printerFavList(pinned).join('')
+// Favorietentegel (ontwerp Printer-Balans): zelfde tegel als Verlichting en Dreame, één van twee kolommen.
+// Tik op de kaart → detail; aparte knop rechtsboven alleen voor pauzeren/hervatten als die echt beschikbaar is,
+// en die opent de bestaande bevestiging (de server controleert de actieve print opnieuw).
+function printerFav(p) {
+  const m = prModel(p)
+  const line = p.state === 'offline' ? 'Niet bereikbaar' : p.state === 'error' ? 'Storing' + (p.error ? ' · ' + p.error : '') : m.short || m.label
+  const mode = p.state === 'paused' ? 'paused' : ['error', 'offline', 'unknown'].includes(p.state) ? 'fault' : ''
+  const level = m.progress === null ? null : Math.round(m.progress)
+  const meter = level !== null && p.state !== 'offline' ? `<span class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${level}" aria-label="Voortgang print" style="--level:${level}%"></span>` : '<span class="meter empty" aria-hidden="true"></span>'
+  const act = m.actions.find(a => a === 'pause' || a === 'resume')
+  const verb = act === 'pause' ? 'Pauzeren' : 'Hervatten'
+  const svg = act === 'pause' ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 5v14M16 5v14"/></svg>' : '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M7 5L18 12 7 19Z"/></svg>'
+  const busy = ui.prBusy === p.key
+  return `<article class="fcard vac prt ${mode}" data-fav="printer" data-pstate="${p.state}" data-lamp="${safe(p.id)}">
+ ${button('printer:' + p.key, p.name + ' openen, ' + line, `<span class="fart"><img alt="" class="machine" src="assets/fav/machine.svg"></span><strong><span class="prtName">${safe(p.name)}</span>${icon('arrow')}</strong><small>${safe(line)}</small>${meter}`, 'fopen', 'aria-haspopup="dialog"')}
+ ${act ? button('prquick:' + p.key + ':' + act, p.name + ', ' + verb, `<span>${svg}</span>`, 'fquick', busy ? 'disabled aria-haspopup="dialog"' : 'aria-haspopup="dialog"') : ''}</article>`
 }
 // Verdwijnen na voltooiing plannen zonder nieuwe statusupdate (op basis van het opgeslagen voltooid-tijdstip).
 let prTimer = null

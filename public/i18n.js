@@ -1297,7 +1297,8 @@ const EN = {
 "Factor: 60 als de resterende tijd in uren is, 0.016666666666666666 bij seconden, 100 bij een fractie (0–1) voor voortgang.": "Factor: 60 if remaining time is in hours, 0.016666666666666666 for seconds, 100 for a fraction (0–1) of progress.",
 "Er loopt al een opdracht voor deze printer": "A command is already running for this printer",
 "Deze opdracht is niet ingesteld": "This command is not set up",
-"Printer niet gevonden": "Printer not found"
+"Printer niet gevonden": "Printer not found",
+"Volume per speaker": "Volume per speaker"
 }
 let trDom = () => {}
 const tr = (() => {

@@ -204,6 +204,8 @@ on(['prsave'], (arg, kind, a) => act(a, async () => {
   await call('PUT', '/api/printers', { printers: list })
   ui.prName = null; ui.prArea = null; ui.prAuto = null; ui.modal = null
 }, 'Opgeslagen'))
+// Snelknop op de favoriet: opent de detail met dezelfde bevestigingsvraag (nooit direct versturen).
+on(['prquick'], arg => { const [key, action] = arg.split(':'); const p = printers().find(x => x.key === key); if (!p || !prModel(p).actions.includes(action)) return render(); ui.prError = null; ui.prConfirm = { key, action, jobId: p.jobId }; ui.lampFrom = p.id; ui.modal = { type: 'printer', id: key }; render(); main.querySelector('[data-action="prcancel"]')?.focus() })
 on(['prask'], arg => { const [key, action] = arg.split(':'); ui.prError = null; ui.prConfirm = { key, action, jobId: printers().find(p => p.key === key)?.jobId }; render(); main.querySelector('[data-action="prcancel"]')?.focus() })
 on(['prcancel'], () => { ui.prConfirm = null; render() })
 on(['prgo'], async () => {

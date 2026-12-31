@@ -134,6 +134,7 @@ Gebruik de kleurvariabelen uit `:root` en `.dark`. Maten in `cqw` schalen met de
 - Instellen: Meer → 3D-printer. Statussensor kiezen → `GET /api/printers/suggest` vult velden van hetzelfde apparaat; statustabel (ruwe waarde → status) zelf bevestigen. Opslaan via `PUT /api/printers` (max 5).
 - Snapshot `S.ha.printers`; kaart klein/groot via `cardSizes['printer.<id>']`; automatisch in Favorieten bij actieve of net voltooide print (5 min), of vast via favoriet `printer` (nooit dubbel).
 - Bediening alleen `button.*` van hetzelfde apparaat, altijd met bevestiging en print-ID. Nieuwe print = ander bestand, of voortgang/laag die terugloopt. Nooit automatisch herhalen.
+- Favoriet (ontwerp Printer-Balans): `printerFav()` = Dreame-tegel (`fcard vac prt`, `data-fav=printer`) met `assets/fav/machine.svg`; tik → detail, snelknop `prquick:key:pause|resume` opent de bestaande bevestiging. Tablet: één hoge `tCell` per printer.
 - Printercamera's (`printer:true`) niet als losse camera; vanuit de detail terug naar de printer.
 - Test: `node test/printer.cjs` (poort 8094, sim `/sim/print?start|finish|error|offline`).
 
