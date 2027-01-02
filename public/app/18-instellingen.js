@@ -27,7 +27,8 @@ function tabletSettings() {
 function morePage() {
   musicStatus()
   const st = (c) => !c.configured ? 'Niet ingesteld' : c.connected ? 'Verbonden' : c.error
-  const sensors = Object.values(S.settings.sensors).filter(Boolean).length
+  const sensors = ['weather', 'indoor'].filter(k => S.settings.sensors[k]).length
+  const en = S.settings.sensors, enSet = [en.power && 'Stroom', en.solar && 'Opwek'].filter(Boolean)
   const unread = S.events.filter(e => e.at > S.read && e.kind !== 'info').length
   const outside = Object.keys(NAV_ITEMS).filter(k => navAvailable(k) && !navChoices().includes(k))
   const glyphLine = (k) => button('nav:' + k, NAV_ITEMS[k].label, '<span aria-hidden="true">' + NAV_ITEMS[k].glyph() + '</span><div>' + NAV_ITEMS[k].label + '</div>' + icon('arrow'), 'choice')
@@ -38,7 +39,8 @@ function morePage() {
     themes() + tabletSettings() + '<h4>Woning</h4>' +
     line('go:connections', 'link', 'Verbindingen', 'Home Assistant: ' + safe(st(S.ha)) + ' · Valetudo: ' + safe(st(S.robot))) +
     line('go:rooms', 'map', 'Kamers en kaart', segments().length + ' kamers op de kaart van Valetudo') +
-    line('go:sensors', 'thermo', 'Startscherm', sensors + ' van 5 waarden ingesteld') +
+    line('go:sensors', 'thermo', 'Startscherm', sensors + ' van 2 waarden ingesteld') +
+    line('go:energyset', 'bolt', 'Energie', enSet.length === 2 ? 'Stroom en opwek ingesteld' : enSet.length ? enSet[0] + ' ingesteld, ' + (en.power ? 'opwek' : 'stroom') + ' nog niet' : 'Stroom en opwek nog niet ingesteld') +
     line('go:printers', 'print', '3D-printer', printers().length ? printers().map(p => p.name).join(', ') : 'Niet gekoppeld') +
     (S.features?.proHouse === true ? line('go:houseset', 'home', 'Woning', houseSummary()) : '') +
     line('go:lampset', 'bulb', 'Kamers en apparaten', 'Kies wat je onder Apparaten ziet') +
@@ -134,7 +136,7 @@ function roomsPage() {
 function sensorsPage() {
   const f = ui.form
   const list = ui.entities
-  const fields = [['weather', 'Weer (buiten)', e => e.id.startsWith('weather.') || e.cls === 'temperature'], ['indoor', 'Binnentemperatuur', e => e.cls === 'temperature' || /°C|°F/.test(e.unit)], ['power', 'Verbruik', e => /^[kM]?Wh?$/.test(e.unit)], ['solar', 'Zonnepanelen', e => /^[kM]?Wh?$/.test(e.unit)], ['gasFlow', 'Gasdebiet (Energie)', e => /^(m³\/h|m3\/h|m³\/u|L\/h|l\/h|L\/min|l\/min)$/.test(e.unit)]]
+  const fields = [['weather', 'Weer (buiten)', e => e.id.startsWith('weather.') || e.cls === 'temperature'], ['indoor', 'Binnentemperatuur', e => e.cls === 'temperature' || /°C|°F/.test(e.unit)]]
   let html = title('Startscherm', 'Kies welke Home Assistant-entiteiten het startscherm toont.')
   if (!S.ha.connected) html += '<p class="warn">Home Assistant niet verbonden.</p>'
   else if (!list) html += '<p class="notice">Entiteiten ophalen…</p>'
@@ -144,12 +146,48 @@ function sensorsPage() {
     if (cur && !opts.some(e => e.id === cur)) opts.unshift(list.find(e => e.id === cur) || { id: cur, name: cur, unit: '' })
     return `<label class="selectRow">${label}<select data-field="sensor:${k}"><option value="">Niet tonen</option>${opts.map(e => `<option value="${safe(e.id)}" ${e.id === cur ? 'selected' : ''}>${safe(e.name)}${e.unit ? ' (' + safe(e.unit) + ')' : ''}</option>`).join('')}</select></label>`
   }).join('') + '</div>'
-  html += '<small>Gasdebiet is het actuele gasverbruik in m³ per uur, niet de meterstand. Zonder debiet toont Energie het gasverbruik van vandaag uit het Energie-dashboard.</small>'
+  html += '<small>Stroom, opwek en gasdebiet kies je bij Meer → Energie.</small>'
   html += '<small>De afbeelding schakelt tussen dag en nacht op basis van sun.sun. Tik op de woning voor regen-, sneeuw- of onweereffecten.</small>'
   const hr = S.settings.wasteHour ?? 15, wn = (S.ha.waste?.records || []).length
   html += `<div class="box"><label class="row wasteHour"><span>Afval van morgen tonen vanaf<small>${wn ? wn + ' ophaaldagen uit Afvalwijzer' : 'Geen Afvalwijzer-gegevens gevonden'}</small></span><select data-wastehour aria-label="Uur waarop de inzameling van morgen verschijnt" ${ui.busy ? 'disabled' : ''}>${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === hr ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></label></div>`
   html += button('saveSensors', 'Opslaan', ui.busy === 'saveSensors' ? 'Opslaan…' : 'Opslaan', 'primary', ui.busy || !list ? 'disabled' : '')
   return frame('', topbar('Startscherm'), html, 'more')
+}
+
+// Energie-instellingen: de actuele waarden bovenaan Energie (vermogen nu). Totalen, kosten en grafieken komen uit het
+// Energie-dashboard van Home Assistant; dat deel is hier alleen-lezen.
+const EN_W = /^[kM]?W$/
+const EN_GRID = /(electricity_meter|p1|dsmr|slimme_meter|grid|netafname|net_?power|_fase_|_phase|_l[123]\b)/i
+const EN_FIELDS = [
+  ['power', 'Stroom', 'Wat het huis nu verbruikt', e => EN_W.test(e.unit) || e.cls === 'power', e => /consum|verbruik|house|home|woning|load/i.test(e.id + ' ' + e.name) && !EN_GRID.test(e.id) && !/forecast|pv|solar_?prod|dc_/i.test(e.id)],
+  ['solar', 'Opwek', 'Wat de zonnepanelen nu leveren', e => EN_W.test(e.unit) || e.cls === 'power', e => /(solar|zon|pv|omvormer|inverter).*(output|ac|total|power|vermogen)|ac_output|productie/i.test(e.id + ' ' + e.name) && !/forecast|verwacht|geschat|_dc_|pv[12]|phase|fase|grid|battery|accu|load/i.test(e.id + ' ' + e.name)],
+  ['gasFlow', 'Gasdebiet', 'Optioneel: gasverbruik nu in m³ per uur (niet de meterstand)', e => /^(m³\/h|m3\/h|m³\/u|L\/h|l\/h|L\/min|l\/min)$/.test(e.unit), () => false]]
+function enValue(e) {
+  const v = Number(e.state)
+  return Number.isFinite(v) ? nl(v, Math.abs(v) < 10 && v % 1 ? 2 : 0) + ' ' + e.unit : e.state === 'unavailable' ? 'niet beschikbaar' : ''
+}
+function energySetPage() {
+  const f = ui.form, list = ui.entities
+  let html = title('Energie', 'Kies de sensoren voor de actuele waarden bovenaan Energie. Totalen, kosten en grafieken komen uit het Energie-dashboard van Home Assistant.')
+  if (!S.ha.connected) html += '<p class="warn">Home Assistant niet verbonden.</p>'
+  else if (!list) html += '<p class="notice">Sensoren ophalen…</p>'
+  else {
+    html += '<div class="box enSet">' + EN_FIELDS.map(([k, label, sub, fit, good]) => {
+      const opts = list.filter(fit), cur = f.sensors[k]
+      if (cur && !opts.some(e => e.id === cur)) opts.unshift(list.find(e => e.id === cur) || { id: cur, name: cur, unit: '', state: '' })
+      const sug = opts.filter(good), rest = opts.filter(e => !good(e))
+      const o = e => `<option value="${safe(e.id)}" ${e.id === cur ? 'selected' : ''}>${safe(e.name)}${enValue(e) ? ' · ' + safe(enValue(e)) : ''}</option>`
+      const pick = list.find(e => e.id === cur)
+      const warn = k === 'power' && cur && EN_GRID.test(cur) ? '<small class="warn">Dit lijkt de netafname van de slimme meter. Met zonnepanelen is dat niet wat het huis verbruikt: kies liever het verbruik van de omvormer.</small>' : ''
+      return `<div class="enRow"><label for="en-${k}"><b>${label}</b><small>${sub}${pick && enValue(pick) ? ' · nu ' + safe(enValue(pick)) : ''}</small>${warn}</label><select id="en-${k}" data-field="sensor:${k}"><option value="">Niet tonen</option>${sug.length ? `<optgroup label="Aanbevolen">${sug.map(o).join('')}</optgroup><optgroup label="Alle vermogenssensoren">${rest.map(o).join('')}</optgroup>` : rest.map(o).join('')}</select></div>`
+    }).join('') + '</div>'
+    const d = eData('day', 0), c = d?.configured
+    if (!d) loadEnergy(false, 'day', 0)
+    const yes = v => v ? 'Gekoppeld' : 'Niet gekoppeld'
+    html += '<h4>Uit het Energie-dashboard</h4>' + (c ? `<div class="box enInfo"><div class="row"><span>Net (afname en teruglevering)</span><b>${yes(c.grid)}</b></div><div class="row"><span>Zonnepanelen</span><b>${yes(c.solar)}</b></div><div class="row"><span>Thuisaccu</span><b>${yes(c.battery)}</b></div><div class="row"><span>Gas</span><b>${yes(c.gas)}</b></div></div><small>Dit pas je aan in Home Assistant: Instellingen → Dashboards → Energie.</small>` : '<p class="notice">Ophalen…</p>')
+  }
+  html += button('saveEnergySet', 'Opslaan', ui.busy === 'saveEnergySet' ? 'Opslaan…' : 'Opslaan', 'primary', ui.busy || !list ? 'disabled' : '')
+  return frame('', topbar('Energie'), html, 'more')
 }
 
 function lampSetPage() {

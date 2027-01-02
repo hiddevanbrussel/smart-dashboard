@@ -86,6 +86,18 @@ let sim
     ok('wisselen van bron en periode: zelfde canvas, scène één keer gemaakt', await p.evaluate(() => document.querySelector('.eLand canvas') === window.__c && window.__mounts <= 1))
     await p.evaluate(() => go('home')); await p.waitForTimeout(600)
     ok('terug naar Thuis: zelfde canvas, geen nieuwe scène', await p.evaluate(() => document.querySelector('.land canvas') === window.__c && window.__mounts <= 1 && !ui.heroOff))
+    // Instellingen: Meer → Energie kiest de sensoren voor Stroom en Opwek.
+    await p.evaluate(() => go('energyset')); await p.waitForTimeout(1500)
+    ok('instellingen Energie: vermogenssensoren met waarde, omvormer aanbevolen bij Opwek', await p.evaluate(() => { const s = document.querySelector('select[data-field="sensor:solar"]'), g = s.querySelector('optgroup[label=Aanbevolen]'); return !!g && /Omvormer vermogen · /.test(g.textContent) && ![...s.options].some(o => /kWh/.test(o.textContent)) }))
+    ok('instellingen Energie: waarschuwing bij netafname als Stroom', await p.evaluate(() => /netafname van de slimme meter/.test(document.querySelector('.enSet').textContent)))
+    ok('instellingen Energie: status van het Energie-dashboard', await p.evaluate(() => /Zonnepanelen\s*Gekoppeld/.test(document.querySelector('.enInfo').textContent)))
+    await p.selectOption('select[data-field="sensor:power"]', ''); await p.click('[data-action="saveEnergySet"]'); await p.waitForTimeout(700)
+    await p.evaluate(() => go('energy')); await p.waitForTimeout(700)
+    ok('zonder stroomsensor: knop Stroom instellen op Energie', await p.evaluate(() => /Stroom instellen/.test(document.querySelector('.eSetup')?.textContent || '')))
+    await p.click('.eSetup .chip'); await p.waitForTimeout(1200)
+    await p.selectOption('select[data-field="sensor:power"]', 'sensor.p1_vermogen'); await p.click('[data-action="saveEnergySet"]'); await p.waitForTimeout(700)
+    await p.evaluate(() => go('energy')); await p.waitForTimeout(700)
+    ok('na opslaan: geen instelknop meer', await p.evaluate(() => !document.querySelector('.eSetup') && S.settings.sensors.power === 'sensor.p1_vermogen'))
     ok('geen paginafouten', errs.length === 0 || (console.log(errs), false))
     for (const [w, h, scheme] of [[320, 568, 'light'], [430, 932, 'dark'], [768, 1024, 'light']]) {
       const q = await b.newPage({ viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: true, locale: 'nl-NL', colorScheme: scheme }); const qe = []; q.on('pageerror', e => qe.push(String(e)))
@@ -100,5 +112,5 @@ let sim
     await t.goto(URL); await t.waitForTimeout(1200); await t.evaluate(() => go('energy')); await t.waitForTimeout(1500)
     ok('tablet: brede woning, zelfde volgorde', await t.evaluate(() => !!document.querySelector('.eTab .eLand canvas.wide') && !!document.querySelector('.eSrcs + .ePer')) && te.length === 0)
   } catch (e) { console.error(e); process.exitCode = 1 }
-  finally { await b.close(); sim.kill(); fs.rmSync(DATA, { recursive: true, force: true }) }
+  finally { await b.close(); await new Promise(r => { sim.once('exit', r); sim.kill() }); fs.rmSync(DATA, { recursive: true, force: true, maxRetries: 5 }) }
 })()

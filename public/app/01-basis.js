@@ -201,5 +201,5 @@ const ADMIN_KINDS = new Set(['zbadd', 'zbedit', 'zbsetup', 'zbresume', 'zbstart'
   'printerset', 'prsize', 'prauto', 'prsave', 'prquick', 'prask', 'prgo', 'predit', 'prsuggest', 'prdauto', 'prdcancel', 'prdelete', 'prdsave',
   'devlampset', 'areamove', 'lightedit', 'lampicon', 'savename', 'ksize', 'seticon', 'image', 'hidearea', 'hide', 'housepick', 'houseset', 'housestyle',
   'teamfollow', 'favmove', 'favset', 'cardsize', 'csset', 'cssave', 'saveRooms', 'saveSensors', 'rotate', 'saveCals', 'agcal', 'agcol'])
-const ADMIN_PAGES = new Set(['rooms', 'sensors', 'printers', 'houseset', 'lampset', 'agendaset', 'teamset', 'musicset'])
+const ADMIN_PAGES = new Set(['energyset', 'rooms', 'sensors', 'printers', 'houseset', 'lampset', 'agendaset', 'teamset', 'musicset'])
 document.head.append(Object.assign(document.createElement('style'), { textContent: 'body.roleUser :is(' + [...ADMIN_KINDS].map(k => `[data-action="${k}"],[data-action^="${k}:"]`).concat([...ADMIN_PAGES].map(p => `[data-action="go:${p}"]`)).join(',') + '){display:none!important}' }))

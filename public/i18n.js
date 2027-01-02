@@ -1407,7 +1407,30 @@ const EN = {
 "Sensor kiezen": "Choose sensor",
 "Geen gasmetingen in dit uur.": "No gas readings in this hour.",
 "Geen vermogensmetingen in dit uur. Kies een vermogenssensor bij Startscherm.": "No power readings in this hour. Choose a power sensor under Home screen.",
-"Voeg je gasmeter toe in het Energie-dashboard van Home Assistant.": "Add your gas meter to the Energy dashboard in Home Assistant."
+"Voeg je gasmeter toe in het Energie-dashboard van Home Assistant.": "Add your gas meter to the Energy dashboard in Home Assistant.",
+"Kies de sensoren voor de actuele waarden bovenaan Energie. Totalen, kosten en grafieken komen uit het Energie-dashboard van Home Assistant.": "Choose the sensors for the current values at the top of Energy. Totals, costs and charts come from the Energy dashboard in Home Assistant.",
+"Wat het huis nu verbruikt": "What the house uses right now",
+"Wat de zonnepanelen nu leveren": "What the solar panels deliver right now",
+"Optioneel: gasverbruik nu in m³ per uur (niet de meterstand)": "Optional: current gas use in m³ per hour (not the meter reading)",
+"Aanbevolen": "Recommended",
+"Alle vermogenssensoren": "All power sensors",
+"Dit lijkt de netafname van de slimme meter. Met zonnepanelen is dat niet wat het huis verbruikt: kies liever het verbruik van de omvormer.": "This looks like grid import from the smart meter. With solar panels that is not what the house uses: prefer the inverter’s consumption.",
+"Uit het Energie-dashboard": "From the Energy dashboard",
+"Net (afname en teruglevering)": "Grid (import and export)",
+"Thuisaccu": "Home battery",
+"Gekoppeld": "Linked",
+"Dit pas je aan in Home Assistant: Instellingen → Dashboards → Energie.": "Change this in Home Assistant: Settings → Dashboards → Energy.",
+"Energie opgeslagen": "Energy saved",
+"Stroom en opwek instellen": "Set up electricity and generation",
+"Stroom instellen": "Set up electricity",
+"Opwek instellen": "Set up generation",
+"Stroom en opwek ingesteld": "Electricity and generation set",
+"Stroom en opwek nog niet ingesteld": "Electricity and generation not set yet",
+"Sensoren ophalen…": "Loading sensors…",
+"Stroom, opwek en gasdebiet kies je bij Meer → Energie.": "Choose electricity, generation and gas flow under More → Energy.",
+"\u0001 van 2 waarden ingesteld": "\u0001 of 2 values set",
+"Sensoren kiezen voor stroom en opwek": "Choose sensors for electricity and generation",
+"niet beschikbaar": "unavailable"
 }
 let trDom = () => {}
 const tr = (() => {

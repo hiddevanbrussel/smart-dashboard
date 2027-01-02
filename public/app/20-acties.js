@@ -11,7 +11,7 @@ function go(page, push = true) {
   ui.page = page
   ui.modal = null
   if (page === 'rooms') ui.form = { names: { ...S.settings.segmentNames }, rotation: S.settings.mapRotation || 0 }
-  if (page === 'sensors') {
+  if (page === 'sensors' || page === 'energyset') {
     ui.form = { sensors: { ...S.settings.sensors } }
     ui.entities = null
     call('GET', '/api/ha/entities').then(list => { ui.entities = list; render() }).catch(e => toast(e.message, 'error'))
@@ -522,6 +522,7 @@ on(['saveRooms'], () => {
   return act('saveRooms', () => call('PUT', '/api/settings', { segmentNames: names, mapRotation: ui.form.rotation }), 'Opgeslagen')
 })
 on(['saveSensors'], () => act('saveSensors', () => call('PUT', '/api/settings', { sensors: ui.form.sensors }), 'Startscherm opgeslagen'))
+on(['saveEnergySet'], () => act('saveEnergySet', () => call('PUT', '/api/settings', { sensors: ui.form.sensors }), 'Energie opgeslagen'))
 
 
 // Sleepbare lijst (favorieten, menu, rijen bij Muziek, kamers): greep + verborgen ±1-knoppen voor toetsenbord/schermlezer.

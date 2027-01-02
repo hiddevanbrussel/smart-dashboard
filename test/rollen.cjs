@@ -65,7 +65,7 @@ async function until(fn, ms = 15000, what = 'voorwaarde') { const t = Date.now()
     await check('beheerder: + en Wijzig zichtbaar', async () => { assert.equal(await visible(pa, '[data-action="zbadd"]'), true); assert.equal(await visible(pa, '[data-action="lightedit"]'), true) })
     for (const p of [pu, pa]) { await p.evaluate(() => handle('go:more')); await wait(400) }
     await check('gebruiker: Meer zonder beheerpagina\'s, wel Verbindingen en rol', async () => {
-      for (const g of ['rooms', 'sensors', 'printers', 'lampset', 'agendaset', 'musicset']) assert.equal(await visible(pu, `[data-action="go:${g}"]`), false, g)
+      for (const g of ['rooms', 'sensors', 'energyset', 'printers', 'lampset', 'agendaset', 'musicset']) assert.equal(await visible(pu, `[data-action="go:${g}"]`), false, g)
       assert.equal(await visible(pu, '[data-action="go:connections"]'), true)
       assert.match(await pu.locator('.roleLine').textContent(), /gebruiker|as user/)
     })

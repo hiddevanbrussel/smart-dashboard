@@ -158,7 +158,10 @@ function energyPage() {
   else {
     loadEnergy()
     const d = eData(), k = e.kind
-    body += eSources() + ePeriodRow(d)
+    body += eSources()
+    const miss = ['power', 'solar'].filter(x => !S.settings.sensors?.[x])
+    if (miss.length && isAdmin()) body += `<div class="eSetup">${button('go:energyset', 'Sensoren kiezen voor stroom en opwek', icon('sliders') + '<span>' + (miss.length === 2 ? 'Stroom en opwek instellen' : miss[0] === 'power' ? 'Stroom instellen' : 'Opwek instellen') + '</span>', 'chip')}</div>`
+    body += ePeriodRow(d)
     const unk = '–<span class="sr">onbekend</span>'
     if (e.error && !d) body += `<div class="eMsg"><p class="warn">${safe(e.error)}</p>${button('eretry', 'Opnieuw proberen', 'Opnieuw proberen', 'chip')}</div>`
     else if (!d) body += '<div class="eStats eLoading" aria-busy="true"><div><span>Laden…</span><b>&nbsp;</b></div></div><div class="eChart eLoading"><div class="ePlot"></div></div>'

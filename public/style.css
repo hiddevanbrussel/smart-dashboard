@@ -2753,3 +2753,18 @@ body:not(.dark) .lightsPage .devCat[aria-pressed=true] i{color:#fff}
 .eChart{margin-top:8cqw}
 .phone.eTab .eChart{margin-top:34px}
 .eTip{bottom:auto;top:-2px}
+.eSetup{display:flex;justify-content:center;margin:3.5cqw 0 -1cqw}
+.eSetup .chip{display:flex;align-items:center;gap:2cqw;min-height:44px}
+.eSetup .chip>span:first-child{display:flex}.eSetup .chip svg{width:18px;height:18px}
+.enRow>span small.warn{display:block;margin-top:4px;color:var(--warnInk,#a3461a);font-weight:550}
+.enInfo .row{display:flex;justify-content:space-between;gap:12px;padding:12px 0}
+.enInfo .row+.row{border-top:1px solid var(--line)}
+.enInfo .row b{font-weight:600}
+.enSet .enRow{display:block;padding:12px 0}
+.enSet .enRow+.enRow{border-top:1px solid var(--line)}
+.enSet .enRow label{display:block}
+.enSet .enRow label b{display:block;font-weight:650}
+.enSet .enRow label small{display:block;margin-top:2px;color:var(--muted)}
+.enSet .enRow label small.warn{color:#a3461a}.dark .enSet .enRow label small.warn{color:#f4a06a}
+.enSet .enRow select{display:block;width:100%;max-width:100%;margin-top:8px;min-height:44px}
+.enInfo .row b{white-space:nowrap}
