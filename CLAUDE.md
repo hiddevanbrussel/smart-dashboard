@@ -146,3 +146,11 @@ Gebruik de kleurvariabelen uit `:root` en `.dark`. Maten in `cqw` schalen met de
 - Animatie pauzeert als de woning bedekt of buiten beeld is (`ui.heroOff`, `watchHero()` in 03-thuis) en bij een verborgen document.
 - Actuele rij: Startscherm-sensoren `power`, `solar`, nieuw `gasFlow` (m³/u). Zonder debiet: Gas vandaag uit de dagstatistiek (nooit de meterstand).
 - `/api/energy?period=live|day|week|month|year&offset=`: kosten uit HA-kostenstatistieken (`stat_cost`/`stat_compensation` of `<sensor>_cost`/`_compensation`), anders null + `costNote`. `gasPrev` = zelfde verstreken tijd vorige periode (tot laatste volle uur). Live: minuutgemiddelden uit history (hiaten = null), totalen uit 5-minutenstatistieken. `power`: actuele verbruikers (stat_rate of vermogenssensor van hetzelfde apparaat, groepen via included_in_stat weggelaten).
+
+## Zigbee2MQTT toevoegen (ontwerp Zigbee; `lib/zigbee.cjs`, `lib/mqtt.cjs`, `public/app/12c-zigbee.js`)
+- Standaard uit: alleen `ZIGBEE2MQTT_ENABLED=true` zet de MQTT-client en de +knop bij Apparaten aan. MQTT-gegevens alleen via env (zie `.env.example`), nooit naar de browser.
+- `lib/mqtt.cjs`: eigen MQTT 3.1.1-client (geen dependency), clean session, QoS 0 publiceren zonder retain, geen wachtrij.
+- Sessie (server): `POST /api/zigbee/sessions` (409 bij lopende/extern open sessie, 503 offline), `GET …/{id}`, `POST …/{id}/stop|save|recheck`, `GET /api/zigbee/pending`, `POST /api/zigbee/pending/{id}/check|save`, `PUT /api/zigbee/devices/{id}`. Eigenaar = login (navKey); slotbestand `DATA_DIR/zigbee.lock`.
+- Venster: 120 s, deadline op de server, sluiten na eerste nieuwe aanmelding/stop/fout/tijd; 'bevestigd' alleen via bridge/info. `store.data.zigbeeOpen` laat na herstart een eigen open venster sluiten.
+- HA-koppeling via device-registry identifiers `['mqtt','zigbee2mqtt_<ieee>']`; opslag in `store.data.zigbee` (sleutel `<basistopic>|<ieee>`), onafgemaakt in `zigbeePending`.
+- Simulator: `SIM_ZIGBEE=1` start een nep-broker met nagebootste bridge (`dev/z2m-sim.cjs`), besturen via `/sim/zb?join=…`. Test: `node test/zigbee.cjs`.

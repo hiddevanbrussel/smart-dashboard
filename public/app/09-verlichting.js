@@ -27,10 +27,15 @@ const lampIcon = l => LIGHT_ICONS[lampIconName(l)].svg
 function lightAreas() {
   const visible = S.ha.lights.filter(l => !l.hidden).concat(printers(), vacuumCards().filter(v => !v.hidden), (S.ha.media || []).filter(m => !m.hidden), (S.ha.covers || []).filter(c => !c.hidden), (S.ha.climates || []).filter(c => !c.hidden), (S.ha.kitchen || []).filter(k => !k.hidden), (S.ha.cameras || []).filter(c => !c.hidden && !c.printer))
   const map = new Map()
-  for (const l of visible) {
+  // Zigbee-apparaten: lokale ruimte uit Sage Home (Home Assistant-ruimte blijft ongewijzigd).
+  const place = zbPlacement(), areaName = id => (S.ha.areaList || []).find(a => a.id === id)?.name
+  for (let l of visible) {
+    const z = place.get(l.id)
+    if (z && z !== l.areaId && areaName(z)) l = { ...l, areaId: z, area: areaName(z) }
     if (!map.has(l.areaId)) map.set(l.areaId, { id: l.areaId, name: l.areaId === '_none' ? 'Overig' : l.area || 'Overig', lights: [] })
     map.get(l.areaId).lights.push(l)
   }
+  if (zbOn()) for (const d of S.zigbee.devices || []) if (!map.has(d.areaId) && areaName(d.areaId)) map.set(d.areaId, { id: d.areaId, name: areaName(d.areaId), lights: [] })
   const list = [...map.values()]
   // Klimaattegels (twee rijen hoog) vooraan in hun kamer, links naast de lampen.
   // Grote keukenkaarten (ook twee rijen) direct daarna; verder blijft de volgorde zoals hij was.
@@ -130,7 +135,10 @@ function lightsPage() {
   ui.devCat = res.active
   const keep = new Set(res.items.map(x => x.id))
   const filtered = !!(res.active || (ui.lightSearch && (ui.lightQuery || '').trim()))
-  const shown = areas.filter(a => !ui.devRoom || a.id === ui.devRoom).map(a => ({ ...a, lights: a.lights.filter(l => keep.has(l.id)) })).filter(a => a.lights.length)
+  // Zigbee-sensorblokken tonen zonder filter of zoekopdracht (en bij Klimaat).
+  const zbShow = zbOn() && (!res.active || res.active === 'climate') && !(ui.lightSearch && (ui.lightQuery || '').trim())
+  const zbHas = id => zbShow && (S.zigbee.devices || []).some(d => d.areaId === id)
+  const shown = areas.filter(a => !ui.devRoom || a.id === ui.devRoom).map(a => ({ ...a, lights: a.lights.filter(l => keep.has(l.id)) })).filter(a => a.lights.length || zbHas(a.id))
   const roomName = ui.devRoom ? areas.find(a => a.id === ui.devRoom)?.name || 'Alle kamers' : 'Alle kamers'
   const find = button('lightfind', ui.lightSearch ? 'Zoeken sluiten' : 'Zoeken', icon(ui.lightSearch ? 'close' : 'search'), 'agBtn' + (ui.lightSearch ? ' on' : ''), 'aria-expanded="' + !!ui.lightSearch + '"')
   // Wijzig als rond icoon (schuifjes); tijdens wijzigen een vinkje om af te ronden.
@@ -141,7 +149,7 @@ function lightsPage() {
   // Onderaan het kamermenu: Kamers en apparaten kiezen (stond vroeger onder de lijst).
   const hiddenN = vacuumCards().filter(v => v.hidden).length + S.ha.lights.filter(l => l.hidden).length + (S.ha.media || []).filter(m => m.hidden).length + (S.ha.covers || []).filter(c => c.hidden).length + (S.ha.climates || []).filter(c => c.hidden).length
   const menu = ui.devMenu ? `<button class="devShade" data-action="devmenu" tabindex="-1" aria-hidden="true"></button><div class="devMenu" role="menu" aria-label="Kamers">${[{ id: '', name: 'Alle kamers' }, ...areas].map(a => `<button role="menuitemradio" data-action="devroom:${safe(a.id)}" aria-checked="${(ui.devRoom || '') === a.id}"><span>${safe(a.name)}</span>${(ui.devRoom || '') === a.id ? icon('check') : ''}</button>`).join('')}<button role="menuitem" class="devMenuSet" data-action="devlampset" aria-label="Kamers en apparaten kiezen${hiddenN ? ', ' + hiddenN + ' verborgen' : ''}">${icon('sliders')}<span>Kamers en apparaten kiezen${hiddenN ? `<small>${hiddenN} verborgen</small>` : ''}</span></button></div>` : ''
-  let html = `<div class="lightsHead pageHead devHead"><h1>${title}</h1><div class="headBtns">${find}${editBtn}</div>${menu}</div>${sub ? `<div class="devRoomRow">${sub}</div>` : ''}`
+  let html = `<div class="lightsHead pageHead devHead"><h1>${title}</h1><div class="headBtns">${find}${zbOn() ? button('zbadd', 'Apparaat toevoegen', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', 'agBtn', 'aria-haspopup="dialog"') : ''}${editBtn}</div>${menu}</div>${sub ? `<div class="devRoomRow">${sub}</div>` : ''}`
   if (!S.ha.connected) html += '<p class="pageSub" aria-live="polite">Niet verbonden</p>'
   if (res.chips.length) html += `<div class="filterbar devBar" role="group" aria-label="Filter op soort"><div class="scrolltags devCats">${res.chips.map(c => button('devcat:' + c.key, c.label + ', ' + c.status, `<i aria-hidden="true" style="--tone:${DEV_TONE[c.key]}">${devGlyph(c.key)}</i><span>${safe(c.label)}<small>${safe(c.status)}</small></span>`, 'tag devCat', 'aria-pressed="' + (res.active === c.key) + '"')).join('')}</div></div>`
   if (ui.lightSearch) html += `<label class="mSearch lsearch">${icon('search')}<input type="search" data-field="lightq" placeholder="Zoek een apparaat of kamer" aria-label="Zoek een apparaat of kamer" value="${safe(ui.lightQuery || '')}"></label>`
@@ -155,6 +163,8 @@ function lightsPage() {
       const key = a.id !== '_none' && sceneKey(a.id)
       html += `<h3 class="lgroup">${key && !edit ? button('room:' + a.id, a.name + ' openen', safe(a.name) + icon('arrow'), 'areaLink') : '<span>' + safe(a.name) + '</span>'}</h3>`
     }
+    if (zbHas(a.id)) html += zbBlocks(a.id, edit)
+    if (!a.lights.length) continue
     html += `<div class="lightGrid" role="group" aria-label="${safe(a.name)}">` + a.lights.map(l => {
       if (isClimate(l)) return climTile(l, '', edit)
       if (isKitchen(l)) return kitchenTile(l, { edit })

@@ -177,6 +177,21 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
   ].map(s => [s.entity_id, s]))
   const areas = [{ area_id: 'keuken', name: 'Keuken' }, { area_id: 'woonkamer', name: 'Woonkamer' }, { area_id: 'hal', name: 'Hal' }, { area_id: 'zolder', name: 'Zolder' }]
   const energyEnt = [['sensor.wasmachine_energie', 'dev_was'], ['sensor.wasmachine_vermogen', 'dev_was'], ['sensor.vaatwasser_energie', 'dev_vaat'], ['sensor.vaatwasser_vermogen', 'dev_vaat'], ['sensor.koelkast_energie', 'dev_koel'], ['sensor.koelkast_vermogen', 'dev_koel']].map(([entity_id, device_id]) => ({ entity_id, device_id, platform: 'template' }))
+  // Zigbee2MQTT-discovery (alleen simulator): apparaat met identifiers ['mqtt', 'zigbee2mqtt_<ieee>'] en vier sensoren.
+  const zbEnt = []
+  function addZigbee(ieee, { vendor = 'Aqara', model = 'WSDCGQ11LM', twice = false } = {}) {
+    const mk = n => {
+      const did = 'dev_zb_' + ieee.slice(-6) + (n ? '_' + n : '')
+      devices.push({ id: did, area_id: null, name: vendor + ' ' + model, manufacturer: vendor, model, identifiers: [['mqtt', 'zigbee2mqtt_' + ieee]] })
+      const base = 'sensor.' + ieee + (n ? '_' + n : '') + '_'
+      for (const [suf, cls, unit, val, cat] of [['temperature', 'temperature', '°C', '21.2'], ['humidity', 'humidity', '%', '46'], ['battery', 'battery', '%', '98', 'diagnostic'], ['linkquality', null, 'lqi', '124', 'diagnostic']]) {
+        zbEnt.push({ entity_id: base + suf, device_id: did, platform: 'mqtt', entity_category: cat || null })
+        set(base + suf, val, { friendly_name: vendor + ' ' + model + ' ' + suf, unit_of_measurement: unit, ...(cls ? { device_class: cls } : {}), state_class: 'measurement' })
+      }
+    }
+    mk(0); if (twice) mk(2)
+    for (const c of conns) for (const [t, id] of Object.entries(c.reg || {})) if (/registry_updated$/.test(t)) c.send({ id, type: 'event', event: { event_type: t, data: { action: 'create' } } })
+  }
   const psnEnt = [{ entity_id: 'media_player.playstation_5', platform: 'playstation_network', device_id: 'dev_ps5', translation_key: 'playstation' }, { entity_id: 'sensor.speler_aan_het_spelen', platform: 'playstation_network', device_id: 'dev_psn', translation_key: 'now_playing' }, { entity_id: 'sensor.speler_onlinestatus', platform: 'playstation_network', device_id: 'dev_psn', translation_key: 'online_status' }, { entity_id: 'image.speler_aan_het_spelen', platform: 'playstation_network', device_id: 'dev_psn', translation_key: 'now_playing_image' }]
   const entities = [...['sensor.kobra_status', 'binary_sensor.kobra_printing', 'binary_sensor.kobra_paused', 'event.kobra_print_event', 'sensor.kobra_file_name', 'sensor.kobra_progress', 'sensor.kobra_time_remaining', 'sensor.kobra_current_layer', 'sensor.kobra_total_layers', 'sensor.kobra_nozzle_temperature', 'sensor.kobra_bed_temperature', 'sensor.kobra_pause_reason', 'button.kobra_pause', 'button.kobra_resume', 'button.kobra_stop', 'camera.kobra_camera'].map(e => [e, null, 'dev_kobra']), ['light.kookeiland', 'keuken'], ['light.koffiecorner', 'keuken'], ['light.eettafel', 'woonkamer'], ['light.pui', 'woonkamer'], ['light.hal', null, 'dev_hal'], ['media_player.keuken', 'keuken'], ['media_player.tv_woonkamer', 'woonkamer'], ['media_player.radio', 'woonkamer'], ['cover.rolluik_woonkamer', 'woonkamer'], ['cover.zonwering', 'woonkamer'], ['climate.thermostaat', 'woonkamer'], ['climate.airco_keuken', 'keuken'], ['climate.airco_hal', 'hal'], ['climate.vloer', 'woonkamer'], ['media_player.ma_hal', 'hal'], ['light.ledstrip', 'woonkamer', 'dev_strip'], ['camera.voordeur', 'hal', 'dev_bell'], ['camera.voordeur_foto', 'hal', 'dev_bell'], ['binary_sensor.voordeur_bezoeker', null, 'dev_bell'], ['binary_sensor.voordeur_beweging', null, 'dev_bell'], ['camera.achtertuin', 'woonkamer'], ['camera.zolder', 'woonkamer'], ['text.ledstrip_paint', null, 'dev_strip'], ['select.ledstrip_scene', null, 'dev_strip']].map(([entity_id, area_id, device_id]) => ({ entity_id, area_id, device_id: device_id || null, platform: ['media_player.keuken', 'media_player.radio', 'media_player.ma_hal'].includes(entity_id) ? 'music_assistant' : entity_id.split('.')[0] === 'media_player' ? 'cast' : 'demo', unique_id: { 'media_player.keuken': 'apaecf000001', 'media_player.ma_hal': 'apaecf000002', 'media_player.radio': 'RINCON_TEST01400' }[entity_id] || entity_id }))
   const devices = [{ id: 'dev_ps5', area_id: 'woonkamer', name: 'PlayStation 5', via_device_id: 'dev_psn' }, { id: 'dev_psn', area_id: 'woonkamer', name: 'speler' }, { id: 'dev_kobra', area_id: 'zolder', name: 'Kobra S1' }, { id: 'dev_hal', area_id: 'hal' }, { id: 'dev_strip', area_id: 'woonkamer', name: 'Ledstrip' }, { id: 'dev_bell', area_id: 'hal', name: 'Deurbel' }]
@@ -275,7 +290,7 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
   const motors = new Map()
   const subs = []
   function set(id, state, attrs) {
-    const old = states.get(id)
+    const old = states.get(id) || { entity_id: id, attributes: {}, last_changed: now(), context: {} }
     const next = { ...old, state, attributes: { ...old.attributes, ...attrs }, last_updated: now() }
     states.set(id, next)
     for (const c of conns) for (const sub of c.subs) c.send({ id: sub, type: 'event', event: { event_type: 'state_changed', data: { entity_id: id, old_state: old, new_state: next } } })
@@ -302,6 +317,21 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     if (req.url === '/sim/streams') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(streams)) }
     // Externe wijziging nabootsen (alsof iemand in Home Assistant schakelt), voor tests: /sim/set?e=light.x&s=on&b=128 of s=gone.
     // 3D-printer: /sim/print?start (snel: 1% per seconde), ?finish, ?error, ?offline
+    if (req.url.startsWith('/sim/zb?')) {
+      const q = new URL(req.url, 'http://x').searchParams, zb = globalThis.__zbSim
+      if (!zb) { res.writeHead(404); return res.end() }
+      if (q.get('join')) zb.join(q.get('join'), { supported: q.get('supported') || 'true', ha: q.get('ha') || 'now', interviewFirst: q.get('first') === 'interview', model: q.get('model') || undefined, vendor: q.get('vendor') || undefined })
+      if (q.get('bridge')) zb.bridge(q.get('bridge'))
+      if (q.get('noack')) zb.z.noack = q.get('noack') === '1'
+      if (q.get('err')) zb.z.err = q.get('err') === '1'
+      if (q.get('endin')) zb.z.endIn = Number(q.get('endin'))
+      if (q.get('down')) zb.z.downUntil = Date.now() + Number(q.get('down'))
+      if (q.get('forget')) { zb.z.devices = zb.z.devices.filter(d => d.ieee_address !== q.get('forget')); zb.devices() }
+      if (q.get('drop')) zb.drop()
+      if (q.get('open')) zb.setOpen(Number(q.get('open')))
+      if (q.get('twice')) addZigbee(q.get('twice'), { twice: true })
+      res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ open: zb.z.open, log: zb.log.slice(-400) }))
+    }
     if (req.url.startsWith('/sim/print?')) {
       const q = req.url.slice(11)
       if (q === 'start') kobra.start()
@@ -398,9 +428,9 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
       const fail = message => c.send({ id: m.id, type: 'result', success: false, error: { code: 'service_validation_error', message } })
       if (m.type === 'get_config') ok({ location_name: 'Thuis', time_zone: 'Europe/Amsterdam' })
       else if (m.type === 'get_states') ok([...states.values()])
-      else if (m.type === 'subscribe_events') { if (m.event_type === 'state_changed') c.subs.push(m.id); subs.push(m.event_type); ok(null) }
+      else if (m.type === 'subscribe_events') { if (m.event_type === 'state_changed') c.subs.push(m.id); else (c.reg ||= {})[m.event_type] = m.id; subs.push(m.event_type); ok(null) }
       else if (m.type === 'config/area_registry/list') ok(areas)
-      else if (m.type === 'config/entity_registry/list') ok([...entities, ...psnEnt, ...energyEnt])
+      else if (m.type === 'config/entity_registry/list') ok([...entities, ...psnEnt, ...energyEnt, ...zbEnt])
       else if (m.type === 'config/device_registry/list') ok(devices)
       else if (m.type === 'ping') c.send({ id: m.id, type: 'pong' })
       else if (m.type === 'media_player/browse_media') { calls.push({ browse: m.media_content_id }); ok({ title: 'Lijst ' + m.media_content_id.split('/').pop(), media_content_id: m.media_content_id, thumbnail: null, children: [1, 2, 4].map(n => ({ title: 'Nummer ' + n, media_content_id: 'library://track/' + n, media_content_type: 'track', thumbnail: null })) }) }
@@ -436,7 +466,7 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
         const forecast = conds.map((c, i) => ({ datetime: new Date(hourly ? base + i * 36e5 : base + i * 864e5).toISOString(), condition: c, temperature: hourly ? 7 - Math.round(i / 3) : 9 + (i % 3), templow: hourly ? undefined : 2 + (i % 2), precipitation: /rain/.test(c) ? 1.2 : 0, precipitation_probability: /rain|snow/.test(c) ? 80 - i * 3 : 10, wind_speed: 20 + i }))
         ok({ context: {}, response: { [id]: { forecast } } })
       }
-      else if (m.type === 'config_entries/get') ok(m.domain === 'music_assistant' ? [{ entry_id: 'MAENTRY1', domain: 'music_assistant', title: 'Music Assistant', state: 'loaded' }] : [])
+      else if (m.type === 'config_entries/get') ok(m.domain === 'music_assistant' ? [{ entry_id: 'MAENTRY1', domain: 'music_assistant', title: 'Music Assistant', state: 'loaded' }] : m.domain === 'mqtt' ? [{ entry_id: 'MQTT1', domain: 'mqtt', title: 'Mosquitto', state: process.env.SIM_NO_MQTT ? 'not_loaded' : 'loaded' }] : [])
       else if (m.type === 'call_service' && ['select', 'number', 'button'].includes(m.domain) && Object.values(hcDev).some(d => Object.values(d.e).includes(m.service_data?.entity_id || m.target?.entity_id))) {
         const eid = m.service_data?.entity_id || m.target?.entity_id, d = Object.values(hcDev).find(x => Object.values(x.e).includes(eid))
         calls.push({ domain: m.domain, service: m.service, service_data: { ...m.service_data, entity_id: eid } })
@@ -594,7 +624,7 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     socket.on('close', () => conns.delete(conn))
     conn.send({ type: 'auth_required', ha_version: '2026.12.0' })
   })
-  return new Promise(r => server.listen(port, '127.0.0.1', () => r({ server, url: 'http://127.0.0.1:' + server.address().port, token, calls, set, states, subs, dropAll: () => { for (const c of conns) c.socket.destroy() } })))
+  return new Promise(r => server.listen(port, '127.0.0.1', () => r({ server, url: 'http://127.0.0.1:' + server.address().port, token, calls, set, states, subs, addZigbee, dropAll: () => { for (const c of conns) c.socket.destroy() } })))
 }
 
 // ---------- Valetudo-kaart ----------
@@ -727,6 +757,11 @@ if (require.main === module) {
   (async () => {
     const h = await startHA({ port: 18123 })
     const v = await startValetudo({ port: 18080, speed: 5 })
+    if (process.env.SIM_ZIGBEE) {
+      const { startBroker } = require('./z2m-sim.cjs')
+      globalThis.__zbSim = await startBroker({ port: Number(process.env.SIM_MQTT_PORT || 18883), onHaDevice: (ieee, meta) => h.addZigbee(ieee, meta) })
+      Object.assign(process.env, { ZIGBEE2MQTT_ENABLED: 'true', MQTT_HOST: '127.0.0.1', MQTT_PORT: String(globalThis.__zbSim.port) })
+    }
     Object.assign(process.env, { HA_URL: h.url, HA_TOKEN: h.token, VALETUDO_URL: v.url, MA_URL: process.env.SIM_NO_MA ? '' : h.url + '/ma', MA_TOKEN: 'ma-token', DATA_DIR: process.env.DATA_DIR || require('node:path').join(__dirname, '..', 'data-sim') })
     console.log('Simulators: Home Assistant ' + h.url + ' · Valetudo ' + v.url)
     require('../server.cjs')

@@ -2596,3 +2596,79 @@ body:not(.dark) .lightsPage .devCat[aria-pressed=true] i{color:#fff}
 .eWhen .eNav{width:10cqw;height:10cqw;min-width:36px;min-height:36px;border:0;background:none;color:var(--muted)}
 .eWhen .eNav:not(:disabled):hover{background:var(--soft)}
 .energyFront .land.eLand{flex:none;min-height:0}
+
+/* ---------- Zigbee2MQTT toevoegen (ontwerp Zigbee) ---------- */
+.zbSheet{--zbAcc:#c78db9;--zbSoft:color-mix(in srgb,var(--zbAcc) 16%,var(--card));text-align:center;padding-bottom:max(6cqw,env(safe-area-inset-bottom))}
+.zbTop{position:relative;padding:1cqw 12cqw 2cqw}
+.zbSrc{display:block;color:var(--muted);font-size:3.4cqw}
+.zbTop h2{font-size:7cqw;letter-spacing:-.03em;margin-top:1cqw;line-height:1.15}
+.zbX{position:absolute;right:0;top:-1cqw;width:11cqw;height:11cqw;min-width:44px;min-height:44px;border-radius:50%;background:var(--soft)}
+.zbRadar{height:50cqw;max-height:230px;display:grid;place-items:center;position:relative;background:radial-gradient(circle,color-mix(in srgb,var(--zbAcc) 22%,transparent),transparent 58%)}
+.zbRadar>div{width:21cqw;height:21cqw;max-width:96px;max-height:96px;background:linear-gradient(150deg,#f9c9e6,#cb93cc);color:#4b2749;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1}
+.zbRadar svg{width:76%;height:76%}
+.zbRadar:before,.zbRadar:after{position:absolute;content:'';width:31cqw;height:31cqw;max-width:140px;max-height:140px;border-radius:50%;border:1px solid color-mix(in srgb,var(--zbAcc) 60%,transparent);animation:zbRipple 2.4s infinite ease-out}
+.zbRadar:after{animation-delay:-1.2s;width:44cqw;height:44cqw;max-width:196px;max-height:196px}
+.zbRadar.still:before,.zbRadar.still:after{animation:none;opacity:.45}
+@keyframes zbRipple{from{transform:scale(.7);opacity:1}to{transform:scale(1.15);opacity:0}}
+@media(prefers-reduced-motion:reduce){.zbRadar:before,.zbRadar:after{animation:none;opacity:.45}}
+.zbH{font-size:6cqw;margin:1cqw 0}
+.zbClock{font-size:13cqw;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:1cqw 0}
+.zbText{color:var(--ink);font-size:4cqw;line-height:1.4;margin:2cqw 0 3cqw}
+.zbHint{color:var(--muted);font-size:3.5cqw;line-height:1.4;margin:2cqw 0 3cqw}
+.zbNet{display:inline-flex;align-items:center;gap:2cqw;font-size:3.6cqw;color:var(--muted);margin:1cqw 0 2cqw}
+.zbNet i{width:2.6cqw;height:2.6cqw;border-radius:50%;background:#40bc89;flex:none}
+.zbNet.bad i{background:#e0a800}
+.zbMain,.zbSecond{display:flex;width:100%;min-height:13cqw;min-height:max(13cqw,48px);margin-top:3cqw;border-radius:99px;font-weight:700;font-size:4.2cqw}
+.zbMain{background:#f1bfe0;color:#3a1c38}
+.zbSecond{background:var(--soft);color:var(--ink);font-weight:600}
+.zbMain:disabled{opacity:.45}
+.zbSub{text-align:left;margin:5cqw 0 2cqw;font-size:4.2cqw}
+.zbPend{display:flex;width:100%;justify-content:space-between;align-items:center;gap:3cqw;text-align:left;padding:3cqw 4cqw;min-height:48px;border-radius:5cqw;background:var(--soft);margin-top:2cqw}
+.zbPend span,.zbPend{flex-direction:row}
+.zbPend>span{display:flex;flex-direction:column;align-items:flex-start}
+.zbPend small{color:var(--muted);font-size:3.3cqw}
+.zbCand{margin:3cqw 0;padding:1cqw 0 2cqw;border-bottom:1px solid var(--line)}
+.zbCand:last-child{border-bottom:0}
+.zbProd{display:flex;align-items:center;gap:3cqw;text-align:left;background:var(--zbSoft);padding:3cqw;border-radius:6cqw;margin:2cqw 0 3cqw}
+.zbProd>div{display:flex;flex-direction:column;min-width:0;flex:1}
+.zbProd strong{font-size:4.4cqw}
+.zbProd small{color:var(--muted);font-size:3.5cqw}
+.zbProd .zbIeee{font-variant-numeric:tabular-nums;font-size:3.2cqw}
+.zbArt{flex:none;width:15cqw;height:15cqw;max-width:64px;max-height:64px;border-radius:4.5cqw;background:#f3edf7;color:#95859d;display:grid;place-items:center;box-shadow:0 1cqw 0 #b9acc3}
+.zbArt svg{width:72%;height:72%}
+.zbOk{margin-left:auto;background:#90eccb26;color:#2f9c72;border-radius:50%;width:9cqw;height:9cqw;display:grid;place-items:center;flex:none}
+.dark .zbOk{color:#9beaca}
+.zbFields{background:var(--soft);border-radius:5cqw;padding:0 4cqw;text-align:left}
+.zbFields label,.zbRow{display:flex;align-items:center;gap:3cqw;min-height:14cqw;min-height:max(14cqw,52px);font-size:4cqw}
+.zbFields label+label,.zbRow+.zbRow{border-top:1px solid var(--line)}
+.zbFields label>span{flex:none;font-weight:600}
+.zbFields input,.zbFields select{margin-left:auto;flex:1;min-width:0;border:0;background:transparent;color:inherit;text-align:right;font:inherit;padding:2cqw 0;min-height:44px}
+.zbRow svg{width:5.4cqw;height:5.4cqw;flex:none;color:var(--zbAcc)}
+.zbLbl{display:flex;flex-direction:column;align-items:flex-start;flex:1;min-width:0}
+.zbLbl small{color:var(--muted);font-size:3.2cqw}
+.zbMove{width:9cqw;height:9cqw;min-width:40px;min-height:40px;border-radius:50%;background:none;flex:none}
+.zbMove svg{width:4.6cqw;height:4.6cqw;color:var(--ink)}
+.zbMove:disabled{opacity:.3}
+.zbRow .switch{flex:none}
+.zbSheet .warn{margin:3cqw 0 0}
+.phone.tab .zbSheet .zbTop h2{font-size:26px}.phone.tab .zbSheet .zbText{font-size:16px}.phone.tab .zbSheet .zbClock{font-size:48px}
+/* Sensorblok in de kamer (Kamer.png) */
+.zbBlock{background:color-mix(in srgb,#cb87c2 14%,var(--card));border-radius:6cqw;padding:3cqw 4.5cqw 3.5cqw;margin:0 0 3cqw;transition:box-shadow .4s,background .4s}
+.zbBlock.flash{box-shadow:0 0 0 2px #e6a9d4,0 0 24px #e6a9d466;background:color-mix(in srgb,#cb87c2 26%,var(--card))}
+@media(prefers-reduced-motion:reduce){.zbBlock{transition:none}}
+.zbName{display:inline-flex;align-items:center;gap:1cqw;background:none;padding:0;min-height:44px;font-weight:700;font-size:4.4cqw;color:#b2588f}
+.dark .zbName{color:#f1bfe0}
+.zbName svg{width:4cqw;height:4cqw}
+.zbVals{display:flex;flex-wrap:wrap;gap:2cqw 6cqw}
+.zbVal{display:inline-flex;align-items:center;gap:1.4cqw;font-size:4.2cqw}
+.zbVal svg{width:5cqw;height:5cqw;color:#b2588f}
+.dark .zbVal svg{color:#f1bfe0}
+.zbAdjust{background:var(--soft);min-height:44px;padding:0 4cqw;border-radius:99px;font-weight:600}
+.phone.tab .zbBlock{border-radius:22px;padding:12px 18px 14px}.phone.tab .zbName{font-size:18px}.phone.tab .zbVal{font-size:17px}.phone.tab .zbVal svg{width:20px;height:20px}
+.zbSheet .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.zbFields label{justify-content:space-between}
+.zbFields label{align-items:center!important}
+.zbFields input,.zbFields select{align-self:center;height:44px;padding:0}
+.zbFields label>span{align-self:center}
+.zbBlock .zbName{min-height:40px;height:auto;margin:0;padding:0;justify-content:flex-start}
+.zbBlock>.zbName{display:flex;width:max-content;max-width:100%}

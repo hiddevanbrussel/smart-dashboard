@@ -26,6 +26,10 @@ const ha = new HomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN })
 const printers = new Printers(ha, store)
 const robot = new Robot({ url: env.VALETUDO_URL, user: env.VALETUDO_USER, password: env.VALETUDO_PASSWORD, store })
 const energy = new Energy(ha, store)
+const { Zigbee } = require('./lib/zigbee.cjs')
+const zigbee = new Zigbee({ ha, store, dataDir: env.DATA_DIR || path.join(__dirname, 'data'), onChange: () => changed() })
+zigbee.start()
+const zigStarts = new Map()
 const agenda = new Agenda(ha, () => store.data.settings)
 const kitchen = new Kitchen(ha)
 const music = new Music(ha, () => store.data.settings, console, new MaDirect({ url: env.MA_URL, token: env.MA_TOKEN }))
@@ -92,7 +96,8 @@ function snapshot() {
     events: store.data.events.slice(0, 60),
     read: store.data.read || 0,
     // Alleen proHouse gaat naar de client; koppelingen en status alleen als de variant actief is.
-    features: house.homeFeatures(),
+    features: { ...house.homeFeatures(), zigbee: zigbee.enabled },
+    zigbee: zigbee.snapshot(),
     ...(house.homeFeatures().proHouse ? { house: houseSnap() } : {})
   }
 }
@@ -252,6 +257,10 @@ async function api(req, res, url) {
       if (url.pathname === '/api/music/row') return send(res, 200, await music.row(url.searchParams.get('key')))
     } catch (e) { throw e.status ? httpError(e.status, e.message) : httpError(502, 'Music Assistant gaf geen antwoord') }
   }
+  // Zigbee2MQTT (standaard uit). Elke route: ingelogd (hierboven), eigen sessie, CSRF-header bij wijzigingen.
+  let zm
+  if (route === 'GET /api/zigbee/pending') return send(res, 200, { pending: zigbee.pendingList() })
+  if (req.method === 'GET' && (zm = url.pathname.match(/^\/api\/zigbee\/sessions\/([0-9a-f]{24})$/))) return send(res, 200, zigbee.get(navKey(req), zm[1]))
   if (route === 'GET /api/energy') return send(res, 200, await energy.report(url.searchParams.get('period') || 'day', url.searchParams.get('offset') || 0))
   // Camera's: beelden alleen via deze server (geautoriseerd), nooit een openbare camera-URL of token naar de browser.
   if (route === 'GET /api/camera/snap' || route === 'GET /api/camera/live') {
@@ -301,6 +310,27 @@ async function api(req, res, url) {
   }
 
   const body = await readJson(req)
+  if (route === 'POST /api/zigbee/sessions') {
+    const k = navKey(req), last = zigStarts.get(k) || 0
+    if (Date.now() - last < 3000) throw httpError(429, 'Even wachten')
+    zigStarts.set(k, Date.now())
+    return send(res, 201, zigbee.startSession(k))
+  }
+  if (route === 'POST /api/zigbee/reconnect') return send(res, 200, zigbee.reconnect())
+  if (req.method === 'POST' && (zm = url.pathname.match(/^\/api\/zigbee\/sessions\/([0-9a-f]{24})\/(stop|save|recheck)$/))) {
+    if (zm[2] === 'stop') return send(res, 200, zigbee.stopSession(navKey(req), zm[1]))
+    if (zm[2] === 'recheck') return send(res, 200, zigbee.recheck(navKey(req), zm[1], String(body.candidate || ''), typeof body.haDevice === 'string' ? body.haDevice : ''))
+    return send(res, 200, zigbee.save(navKey(req), zm[1], body))
+  }
+  if (req.method === 'POST' && (zm = url.pathname.match(/^\/api\/zigbee\/pending\/([0-9a-f]{12})\/(check|save)$/))) {
+    if (!zigbee.enabled) throw httpError(404, 'Niet beschikbaar')
+    if (zm[2] === 'check') return send(res, 200, await zigbee.resume(zm[1]))
+    return send(res, 200, zigbee.save(navKey(req), null, body, zm[1]))
+  }
+  if (req.method === 'PUT' && (zm = url.pathname.match(/^\/api\/zigbee\/devices\/([0-9a-f]{12})$/))) {
+    if (!zigbee.enabled) throw httpError(404, 'Niet beschikbaar')
+    return send(res, 200, zigbee.update(zm[1], body))
+  }
   if (route === 'PUT /api/devfilters') {
     const p = body.prefs
     if (!p || typeof p !== 'object' || !Array.isArray(p.order) || !Array.isArray(p.hidden) || [...p.order, ...p.hidden].some(k => !DEV_KEYS.includes(k))) throw httpError(400, 'Ongeldige categorieën')
@@ -517,6 +547,7 @@ scheduler.start()
 server.listen(port, env.BIND || '0.0.0.0', () => {
   console.log(`Sage Home luistert op poort ${port} · Home Assistant: ${ha.configured ? 'ingesteld' : 'niet ingesteld'} · Valetudo: ${robot.configured ? 'ingesteld' : 'niet ingesteld'} · Aanmelden: ${password ? 'aan' : 'uit'}`)
 })
-for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { store.flush(); process.exit(0) })
+// Bij afsluiten een eigen open aanmeldvenster sluiten (bevestiging volgt na herstart via bridge/info).
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { const w = zigbee.active(); if (w) zigbee.close('afsluiten'); store.flush(); setTimeout(() => process.exit(0), w ? 300 : 0) })
 
 module.exports = { server, store, ha, robot, scheduler }

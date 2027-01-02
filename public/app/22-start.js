@@ -39,6 +39,11 @@ document.addEventListener('keydown', e => {
 
 // Sluiten herstelt de focus op de tegel waar de bediening vandaan kwam (filter en scroll blijven staan).
 function closeModal() {
+  // Zigbee: na een aanmelding eerst vragen (apparaat kan al in Zigbee2MQTT staan); daarna eigen venster sluiten en focus terug.
+  if (ui.modal?.type === 'zigbee') {
+    if (zbNeedsConfirm()) { ui.zb.confirmClose = true; return render() }
+    zbLeave(); ui.modal = null; render(); zbCloseFocus(); return
+  }
   const from = ['lamp', 'lampicon', 'cover', 'climate', 'kitchen', 'camera'].includes(ui.modal?.type) ? ui.lampFrom : null
   // Klimaat: een nog wachtende ±-wijziging wordt bij sluiten alsnog verstuurd (bewuste keuze), slepen is dan al afgerond.
   if (ui.modal?.type === 'climate' && ui.climTimer && ui.climDrag) { const c = (S.ha.climates || []).find(x => x.id === ui.climDrag.id); climSend(c, ui.climDrag) }
@@ -235,6 +240,8 @@ main.addEventListener('keydown', e => {
   if (Object.hasOwn(to, e.key)) { e.preventDefault(); const v = Math.max(0, Math.min(100, to[e.key])); paintPlunger(el, v); clearTimeout(el._t); el._t = setTimeout(() => sendLamp(l.id, v), 350) }
 })
 main.addEventListener('change', e => {
+  const zsel = e.target.closest?.('select[data-zbarea]')
+  if (zsel && ui.zb?.form) { ui.zb.form.areaId = zsel.value; return render() }
   const pa = e.target.closest?.('select[data-prarea]')
   if (pa) { ui.prArea = pa.value; return }
   // 3D-printer instellen: concept bijwerken (pas bewaard met Bewaar).
@@ -287,6 +294,7 @@ main.addEventListener('input', e => {
   if (t.dataset.field === 'lightq') { ui.lightQuery = t.value; return render() }
   if (t.dataset.field === 'houseq') { ui.houseQuery = t.value; return render() }
   if (t.dataset.field === 'prname') { ui.prName = t.value; return }
+  if (t.dataset.field === 'zbname' && ui.zb?.form) { ui.zb.form.name = t.value; const b = main.querySelector('[data-action="zbsave"]'); if (b) b.disabled = !t.value.trim() || !ui.zb.form.areaId || ui.zb.busy; return }
   if (t.dataset.field === 'prdname' && ui.prDraft) { ui.prDraft.name = t.value; return }
   if (t.dataset.field === 'musicq') { ui.music.q = t.value; clearTimeout(ui.music.timer); ui.music.timer = setTimeout(musicSearch, 350) }
   if (t.dataset.field?.startsWith('agf:') && t.tagName === 'INPUT') { const i = t.dataset.field.lastIndexOf(':'), cid = t.dataset.field.slice(4, i); if (ui.form.cals?.[cid]) ui.form.cals[cid][t.dataset.field.slice(i + 1)] = t.value }

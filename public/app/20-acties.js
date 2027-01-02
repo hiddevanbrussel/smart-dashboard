@@ -4,6 +4,8 @@
 // ---------- Acties ----------
 function go(page, push = true) {
   if (page === ui.page) return
+  // Zigbee-zoeken stopt bij het verlaten van Apparaten.
+  if (ui.zb) zbLeave()
   if (push && !['home', 'more', ...navChoices().map(k => NAV_ITEMS[k].page)].includes(page)) ui.back.push(ui.page)
   else if (push) ui.back = []
   ui.page = page
@@ -515,3 +517,4 @@ function dragRow(kind, key, i, n, label, inner, extra = '') {
   return `<div class="dragRow" data-key="${safe(key)}"><span class="dragGrip" aria-hidden="true">${icon('grip')}</span>${inner}<span class="srMove">${button(kind + ':' + key + ':-1', label + ' hoger', icon('up'), 'sr', i === 0 ? 'disabled' : '')}${button(kind + ':' + key + ':1', label + ' lager', icon('down'), 'sr', i === n - 1 ? 'disabled' : '')}</span>${extra}</div>`
 }
 const dragList = (kind, rows) => `<div class="dragList" data-drag="${kind}">${rows}</div>`
+zbActions()

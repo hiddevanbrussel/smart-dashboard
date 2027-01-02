@@ -46,6 +46,8 @@ function overlay() {
       body = wasteSheet()
     } else if (m.type === 'printer') {
       body = printerControls(m.id)
+    } else if (m.type === 'zigbee') {
+      body = zigbeeSheet()
     } else if (m.type === 'printerset') {
       body = printerSetSheet(m.id)
     } else if (m.type === 'vacuum') {
@@ -71,7 +73,7 @@ function overlay() {
     // Alleen bij openen laten opkomen, niet bij elke herteken.
     const mk = m.type + ':' + m.id, enter = ui.modalKey !== mk; ui.modalKey = mk
     const pop = h => h
-    const part = m.type === 'camera' ? veil + cameraControls(m.id) : m.type === 'kitchen' ? veil + pop(kitchenControls(m.id)) : m.type === 'climate' ? veil + pop(climateControls(m.id)) : m.type === 'cover' ? veil + pop(coverControls(m.id)) : m.type === 'lamp' ? (m.id.startsWith('media_player.') ? veil + '<div class="mpSlot"></div>' : veil + pop(lampControls(m.id))) : m.type === 'weather' ? weatherSheet() : `<div class="shade" data-action="close"><aside role="dialog" aria-modal="true" aria-label="${m.type}">${body}</aside></div>`
+    const part = m.type === 'camera' ? veil + cameraControls(m.id) : m.type === 'kitchen' ? veil + pop(kitchenControls(m.id)) : m.type === 'climate' ? veil + pop(climateControls(m.id)) : m.type === 'cover' ? veil + pop(coverControls(m.id)) : m.type === 'lamp' ? (m.id.startsWith('media_player.') ? veil + '<div class="mpSlot"></div>' : veil + pop(lampControls(m.id))) : m.type === 'weather' ? weatherSheet() : `<div class="shade" data-action="close"><aside role="dialog" aria-modal="true" ${m.type === 'zigbee' ? 'aria-labelledby="zbTitle" class="zbSheet"' : 'aria-label="' + m.type + '"'}>${body}</aside></div>`
     html += enter ? `<div class="mEnter">${part}</div>` : part
   }
   if (!isTablet() || ui.page !== 'home') html += bellNote() // tablet-Thuis: boven de rustmodus (zie tabletHome)

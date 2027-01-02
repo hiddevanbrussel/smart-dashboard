@@ -60,7 +60,7 @@ const simSet = q => fetch('http://127.0.0.1:18123/sim/set?' + q)
     await start('pro')
     {
       const st = await (await fetch(URL + 'api/state')).json()
-      ok('momentopname: proHouse true, alleen die feature', st.features?.proHouse === true && Object.keys(st.features).join() === 'proHouse')
+      ok('momentopname: proHouse true, alleen die feature', st.features?.proHouse === true && Object.keys(st.features).join() === 'proHouse,zigbee' && st.features.zigbee === false)
       ok('geen HA-token in momentopname', !JSON.stringify(st).includes('sim-token') && !JSON.stringify(st).toLowerCase().includes('access_token'))
       const set = await (await fetch(URL + 'api/house/settings')).json()
       ok('instellingen: lampen + schakelaar met lampicoon, geen gewone schakelaar', set.choices.some(c => c.id === 'switch.badkamer_licht') && !set.choices.some(c => c.id === 'switch.koffiezetter') && set.choices.some(c => c.id === 'light.eettafel'))
