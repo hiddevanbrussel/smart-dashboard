@@ -43,7 +43,7 @@ function zbBlocks(areaId, edit) {
     const flash = ui.zbFlash?.id === d.id && Date.now() < ui.zbFlash.until
     const strip = edit ? button('zbedit:' + d.id, 'Sensoren aanpassen voor ' + d.name, 'Sensoren aanpassen', 'zbAdjust')
       : vals.map(e => `<span class="zbVal" role="listitem" aria-label="${safe(e.label + ' ' + zbValue(e))}">${zbIcon(e)}<b>${safe(zbValue(e))}</b></span>`).join('')
-    return `<div class="zbBlock${flash ? ' flash' : ''}" data-zb="${d.id}">${button('zbedit:' + d.id, d.name + ' instellen', `<span>${safe(d.name)}</span>${icon('arrow')}`, 'zbName', 'aria-haspopup="dialog"')}<div class="zbVals" role="list">${strip}</div></div>`
+    return `<div class="zbBlock${flash ? ' flash' : ''}" data-zb="${d.id}">${isAdmin() ? button('zbedit:' + d.id, d.name + ' instellen', `<span>${safe(d.name)}</span>${icon('arrow')}`, 'zbName', 'aria-haspopup="dialog"') : `<div class="zbName"><span>${safe(d.name)}</span></div>`}<div class="zbVals" role="list">${strip}</div></div>`
   }).join('')
 }
 // Lokale plaatsing: lampen/schakelaars van een toegevoegd Zigbee-apparaat in de gekozen ruimte (HA-ruimte blijft ongewijzigd).

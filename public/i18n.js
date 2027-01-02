@@ -1392,7 +1392,22 @@ const EN = {
 "Er loopt al een zoeksessie": "A search session is already running",
 "Zigbee2MQTT is offline": "Zigbee2MQTT is offline",
 "Geen verbinding met de MQTT-broker": "No connection to the MQTT broker",
-"Het Zigbee-netwerk staat al open voor nieuwe apparaten. Sluit dat eerst in Zigbee2MQTT.": "The Zigbee network is already open to new devices. Close it in Zigbee2MQTT first."
+"Het Zigbee-netwerk staat al open voor nieuwe apparaten. Sluit dat eerst in Zigbee2MQTT.": "The Zigbee network is already open to new devices. Close it in Zigbee2MQTT first.",
+"Alleen een beheerder kan dit": "Only an administrator can do this",
+"Aangemeld als gebruiker": "Signed in as user",
+"Aangemeld als beheerder": "Signed in as administrator",
+"Stroomverbruik": "Electricity use",
+"Zelf gebruikt": "Self-used",
+"Laatste 7 dagen": "Last 7 days",
+"Week": "Week",
+"Energiebron": "Energy source",
+"Periode: \u0001": "Period: \u0001",
+"Geen zonnepanelen gekoppeld": "No solar panels linked",
+"Voeg je omvormer toe in het Energie-dashboard van Home Assistant. Het actuele vermogen kies je bij Startscherm.": "Add your inverter to the Energy dashboard in Home Assistant. Choose the current power sensor under Home screen.",
+"Sensor kiezen": "Choose sensor",
+"Geen gasmetingen in dit uur.": "No gas readings in this hour.",
+"Geen vermogensmetingen in dit uur. Kies een vermogenssensor bij Startscherm.": "No power readings in this hour. Choose a power sensor under Home screen.",
+"Voeg je gasmeter toe in het Energie-dashboard van Home Assistant.": "Add your gas meter to the Energy dashboard in Home Assistant."
 }
 let trDom = () => {}
 const tr = (() => {

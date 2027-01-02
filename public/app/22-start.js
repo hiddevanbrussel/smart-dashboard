@@ -18,12 +18,37 @@ main.addEventListener('keydown', e => {
     const all = [...main.querySelectorAll('.eHit')], i = all.indexOf(e.target)
     const j = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)))
     const sc = main.querySelector('.scroll'), y = sc?.scrollTop
-    ui.energy.sel = j; render()
+    eShow(j)
     const n = main.querySelector('.scroll'); if (n && y != null) n.scrollTop = y
     main.querySelector(`.eHit[data-i="${j}"]`)?.focus({ preventScroll: true })
   }
 })
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.modal) closeModal() })
+// Periodemenu op Energie: Escape of Tab sluit (focus terug op de knop), pijltjes lopen door de keuzes.
+document.addEventListener('keydown', e => {
+  if (!ui.energy.menu || ui.page !== 'energy' || ui.modal) return
+  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); return handle('emenu') }
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+  const items = [...main.querySelectorAll('.eMenu [role=menuitemradio]')], n = items.length
+  if (!n) return
+  e.preventDefault()
+  const i = items.indexOf(document.activeElement)
+  items[((i < 0 ? 0 : i + (e.key === 'ArrowDown' ? 1 : -1)) + n) % n].focus()
+})
+// Energiegrafiek: horizontaal slepen kiest een tijdvak; verticaal blijft scrollen (touch-action: pan-y).
+main.addEventListener('pointerdown', e => {
+  const hits = e.target.closest?.('.eHits'); if (!hits) return
+  const x0 = e.clientX, y0 = e.clientY, id = e.pointerId
+  let on = e.pointerType === 'mouse'
+  const pick = ev => { const h = main.querySelector('.eHits'); if (!h) return; const r = h.getBoundingClientRect(), n = h.children.length; eShow(Math.floor((ev.clientX - r.left) / r.width * n)) }
+  const move = ev => {
+    if (ev.pointerId !== id) return
+    if (!on) { if (Math.abs(ev.clientX - x0) < 8 || Math.abs(ev.clientX - x0) < Math.abs(ev.clientY - y0)) return; on = true }
+    if (on && (ev.buttons || ev.pointerType !== 'mouse')) { ui.energy.dragged = Date.now(); pick(ev) }
+  }
+  const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up) }
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up)
+})
 // Kamermenu op Apparaten: Escape sluit, pijltjes lopen door de keuzes (focus blijft in het menu).
 document.addEventListener('keydown', e => {
   if (!ui.devMenu || ui.modal) return
@@ -427,7 +452,7 @@ for (const t of ['visibilitychange', 'pageshow', 'focus']) window.addEventListen
 // Afvalmelding opnieuw bepalen om middernacht en op het ingestelde uur (elke minuut controleren is genoeg).
 setInterval(() => { if (ui.page === 'home' && S && JSON.stringify(wastePlan()) !== ui.wasteKey) render() }, 60000)
 main.addEventListener('change', e => {
-  const cs = e.target.closest?.('select[data-camcfg]')
+  const cs = isAdmin() && e.target.closest?.('select[data-camcfg]')
   if (cs) {
     const [id, k] = [cs.dataset.camcfg.slice(0, cs.dataset.camcfg.lastIndexOf(':')), cs.dataset.camcfg.slice(cs.dataset.camcfg.lastIndexOf(':') + 1)]
     const cur = { ...(S.settings.cameras || {}) }, c = { bell: null, motion: null, ...(cur[id] || {}) }
@@ -442,7 +467,7 @@ main.addEventListener('change', e => {
     setTabPrefs({ [k]: k === 'delay' ? Number(tp.value) : tp.value })
     tabIdle.arm(); return render()
   }
-  const sel = e.target.closest?.('select[data-wastehour]')
+  const sel = isAdmin() && e.target.closest?.('select[data-wastehour]')
   if (sel) act('wastehour', async () => { S.settings = await call('PUT', '/api/settings', { wasteHour: Number(sel.value) }) })
 })
 

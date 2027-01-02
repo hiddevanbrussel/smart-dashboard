@@ -21,6 +21,10 @@ const env = process.env
 const port = Number(env.PORT || 8098)
 const appOrigin = env.APP_ORIGIN ? new URL(env.APP_ORIGIN) : null
 const password = env.APP_PASSWORD || ''
+// Rollen: ADMIN_PASSWORD geeft beheer. Zonder ADMIN_PASSWORD is iedereen die (eventueel) inlogt beheerder, zoals voorheen.
+const adminPassword = env.ADMIN_PASSWORD || ''
+const needLogin = !!(password || adminPassword)
+if (password && adminPassword && password === adminPassword) console.warn('APP_PASSWORD en ADMIN_PASSWORD zijn gelijk: iedereen die inlogt is beheerder')
 const store = new Store(env.DATA_DIR || path.join(__dirname, 'data'))
 const ha = new HomeAssistant({ url: env.HA_URL, token: env.HA_TOKEN })
 const printers = new Printers(ha, store)
@@ -58,21 +62,34 @@ store.data.navs ||= {}
 // Menu per gebruiker: per aanmelding (zonder wachtwoord één gedeelde indeling). Thuis en Meer staan vast.
 const NAV_OPTIONS = ['devices', 'music', 'energy', 'vacuum', 'calendar', 'climate']
 const NAV_DEFAULT = ['devices', 'music', 'energy']
-const navKey = req => password ? hash(cookies(req).sage || '') : 'default'
+const navKey = req => needLogin ? hash(cookies(req).sage || '') : 'default'
 const navValid = v => Array.isArray(v) && v.length <= 3 && new Set(v).size === v.length && v.every(x => NAV_OPTIONS.includes(x))
 const hash = v => crypto.createHash('sha256').update(v).digest('hex')
 function cookies(req) {
   return Object.fromEntries((req.headers.cookie || '').split(';').map(c => c.trim().split('=')).filter(p => p.length === 2))
 }
-function loggedIn(req) {
-  if (!password) return true
+function loginOf(req) {
   const token = cookies(req).sage
-  return !!token && store.data.logins.some(l => l.hash === hash(token))
+  return token ? store.data.logins.find(l => l.hash === hash(token)) || null : null
+}
+function loggedIn(req) {
+  return !needLogin || !!loginOf(req)
+}
+// 'admin' of 'user'. Oude aanmeldingen zonder rol tellen als gebruiker zodra ADMIN_PASSWORD bestaat.
+function roleOf(req) {
+  if (!adminPassword || (password && password === adminPassword)) return 'admin'
+  return loginOf(req)?.role === 'admin' ? 'admin' : 'user'
+}
+// Beheer: Zigbee, instellingen (ook indeling, favorieten en kamers) en printeropdrachten.
+function adminRoute(method, p) {
+  if (p.startsWith('/api/zigbee/')) return true
+  if (method === 'GET') return ['/api/house/settings', '/api/ha/entities', '/api/printers', '/api/printers/suggest'].includes(p)
+  return ['PUT /api/settings', 'PUT /api/printers', 'POST /api/printer/command', 'POST /api/house/configure', 'POST /api/house/style'].includes(method + ' ' + p)
 }
 let failures = 0
 
 // Momentopname voor de browser.
-function snapshot() {
+function snapshot(role = 'admin') {
   const s = store.data.settings
   // Verwachting op de achtergrond ophalen zodra er een weer-entiteit is.
   if (ha.connected && s.sensors.weather?.startsWith('weather.') && !forecastCache.busy && (forecastCache.id !== s.sensors.weather || Date.now() - forecastCache.at > 600000)) weather(s.sensors.weather).catch(() => {})
@@ -80,7 +97,8 @@ function snapshot() {
   return {
     now: Date.now(),
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    login: !!password,
+    login: needLogin,
+    role,
     ha: {
       configured: ha.configured, connected: ha.connected, error: ha.error,
       location: ha.config.location_name || '', sun: ha.sun(),
@@ -97,7 +115,7 @@ function snapshot() {
     read: store.data.read || 0,
     // Alleen proHouse gaat naar de client; koppelingen en status alleen als de variant actief is.
     features: { ...house.homeFeatures(), zigbee: zigbee.enabled },
-    zigbee: zigbee.snapshot(),
+    zigbee: role === 'admin' ? zigbee.snapshot() : zigbee.publicSnapshot(),
     ...(house.homeFeatures().proHouse ? { house: houseSnap() } : {})
   }
 }
@@ -155,13 +173,12 @@ function changed() {
   pushTimer = setTimeout(() => {
     pushTimer = null
     if (!clients.size) return
-    const snap = snapshot()
-    const { now, ...rest } = snap
+    const snaps = {}, msg = r => snaps[r] ||= 'data: ' + JSON.stringify(snapshot(r)) + '\n\n'
+    const { now, ...rest } = snapshot('admin')
     const key = JSON.stringify(rest)
     if (key === lastSent) return
     lastSent = key
-    const msg = 'data: ' + JSON.stringify(snap) + '\n\n'
-    for (const res of clients) res.write(msg)
+    for (const res of clients) res.write(msg(res.sageRole || 'admin'))
   }, 600)
 }
 ha.on('change', changed)
@@ -182,22 +199,25 @@ function send(res, code, body, headers = {}) {
 async function api(req, res, url) {
   const route = req.method + ' ' + url.pathname
   if (route === 'POST /api/login') {
-    if (!password) return send(res, 200, { ok: true })
+    if (!needLogin) return send(res, 200, { ok: true })
     const body = await readJson(req)
-    const ok = typeof body.password === 'string' && crypto.timingSafeEqual(Buffer.from(hash(body.password)), Buffer.from(hash(password)))
-    if (!ok) {
+    const same = (a, b) => !!b && typeof a === 'string' && crypto.timingSafeEqual(Buffer.from(hash(a)), Buffer.from(hash(b)))
+    const isAdmin = same(body.password, adminPassword), isUser = same(body.password, password)
+    if (!isAdmin && !isUser) {
       failures++
       await new Promise(r => setTimeout(r, Math.min(failures, 10) * 500))
       return send(res, 401, { error: 'Onjuist wachtwoord' })
     }
     failures = 0
     const token = crypto.randomBytes(32).toString('hex')
-    store.data.logins = [{ hash: hash(token), at: Date.now() }, ...store.data.logins].slice(0, 30)
+    store.data.logins = [{ hash: hash(token), at: Date.now(), role: isAdmin ? 'admin' : 'user' }, ...store.data.logins].slice(0, 30)
     store.save()
     const secure = (appOrigin?.protocol === 'https:' || req.headers['x-forwarded-proto'] === 'https') ? '; Secure' : ''
     return send(res, 200, { ok: true }, { 'Set-Cookie': `sage=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000${secure}` })
   }
   if (!loggedIn(req)) return send(res, 401, { error: 'Aanmelden vereist', login: true })
+  const role = roleOf(req)
+  if (role !== 'admin' && adminRoute(req.method, url.pathname)) return send(res, 403, { error: 'Alleen een beheerder kan dit' })
   if (route === 'POST /api/logout') {
     const token = cookies(req).sage
     store.data.logins = store.data.logins.filter(l => l.hash !== hash(token || ''))
@@ -205,10 +225,11 @@ async function api(req, res, url) {
     store.save()
     return send(res, 200, { ok: true }, { 'Set-Cookie': 'sage=; Path=/; Max-Age=0' })
   }
-  if (route === 'GET /api/state') return send(res, 200, snapshot())
+  if (route === 'GET /api/state') return send(res, 200, snapshot(role))
   if (route === 'GET /api/stream') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' })
-    res.write('retry: 3000\ndata: ' + JSON.stringify(snapshot()) + '\n\n')
+    res.sageRole = role
+    res.write('retry: 3000\ndata: ' + JSON.stringify(snapshot(role)) + '\n\n')
     clients.add(res)
     req.on('close', () => clients.delete(res))
     return
@@ -336,7 +357,7 @@ async function api(req, res, url) {
     if (!p || typeof p !== 'object' || !Array.isArray(p.order) || !Array.isArray(p.hidden) || [...p.order, ...p.hidden].some(k => !DEV_KEYS.includes(k))) throw httpError(400, 'Ongeldige categorieën')
     const prefs = devPrefsValid(p)
     ;(store.data.devFilters ||= {})[navKey(req)] = prefs
-    if (password) for (const k of Object.keys(store.data.devFilters)) if (!store.data.logins.some(l => l.hash === k)) delete store.data.devFilters[k]
+    if (needLogin) for (const k of Object.keys(store.data.devFilters)) if (!store.data.logins.some(l => l.hash === k)) delete store.data.devFilters[k]
     store.save()
     return send(res, 200, { prefs })
   }
@@ -344,7 +365,7 @@ async function api(req, res, url) {
     if (!navValid(body.items)) throw httpError(400, 'Kies maximaal drie verschillende knoppen')
     store.data.navs[navKey(req)] = [...body.items]
     // Alleen indelingen van bestaande aanmeldingen bewaren.
-    if (password) for (const k of Object.keys(store.data.navs)) if (!store.data.logins.some(l => l.hash === k)) delete store.data.navs[k]
+    if (needLogin) for (const k of Object.keys(store.data.navs)) if (!store.data.logins.some(l => l.hash === k)) delete store.data.navs[k]
     store.save()
     return send(res, 200, { items: body.items, saved: true, options: NAV_OPTIONS })
   }
@@ -545,7 +566,7 @@ ha.start()
 robot.start()
 scheduler.start()
 server.listen(port, env.BIND || '0.0.0.0', () => {
-  console.log(`Sage Home luistert op poort ${port} · Home Assistant: ${ha.configured ? 'ingesteld' : 'niet ingesteld'} · Valetudo: ${robot.configured ? 'ingesteld' : 'niet ingesteld'} · Aanmelden: ${password ? 'aan' : 'uit'}`)
+  console.log(`Sage Home luistert op poort ${port} · Home Assistant: ${ha.configured ? 'ingesteld' : 'niet ingesteld'} · Valetudo: ${robot.configured ? 'ingesteld' : 'niet ingesteld'} · Aanmelden: ${needLogin ? 'aan' : 'uit'}${adminPassword ? ' · met rollen' : ''}`)
 })
 // Bij afsluiten een eigen open aanmeldvenster sluiten (bevestiging volgt na herstart via bridge/info).
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { const w = zigbee.active(); if (w) zigbee.close('afsluiten'); store.flush(); setTimeout(() => process.exit(0), w ? 300 : 0) })

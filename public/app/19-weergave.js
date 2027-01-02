@@ -164,6 +164,7 @@ function glideRun(prev, railShift) {
 function render() {
   ui.dirty = false
   applyTheme()
+  document.body.classList.toggle('roleUser', !isAdmin())
   queueMicrotask(statusColor)
   if (ui.login) { main.innerHTML = loginPage(); return }
   if (!S) { main.innerHTML = `<div class="phone"><div><div class="scroll center"><div class="scene">${art('day', 'sky')}</div>${title('Sage Home', ui.offline ? 'Geen verbinding met de server. Opnieuw proberen…' : 'Laden…')}</div></div></div>`; return }

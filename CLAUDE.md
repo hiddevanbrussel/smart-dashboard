@@ -154,3 +154,15 @@ Gebruik de kleurvariabelen uit `:root` en `.dark`. Maten in `cqw` schalen met de
 - Venster: 120 s, deadline op de server, sluiten na eerste nieuwe aanmelding/stop/fout/tijd; 'bevestigd' alleen via bridge/info. `store.data.zigbeeOpen` laat na herstart een eigen open venster sluiten.
 - HA-koppeling via device-registry identifiers `['mqtt','zigbee2mqtt_<ieee>']`; opslag in `store.data.zigbee` (sleutel `<basistopic>|<ieee>`), onafgemaakt in `zigbeePending`.
 - Simulator: `SIM_ZIGBEE=1` start een nep-broker met nagebootste bridge (`dev/z2m-sim.cjs`), besturen via `/sim/zb?join=…`. Test: `node test/zigbee.cjs`.
+
+## Rollen (APP_PASSWORD = gebruiker, ADMIN_PASSWORD = beheerder)
+- Eén wachtwoordveld; de server bepaalt de rol aan het wachtwoord en bewaart `role` bij de aanmelding. Zonder ADMIN_PASSWORD (of gelijk aan APP_PASSWORD) is iedereen beheerder; oude aanmeldingen zonder rol tellen dan als gebruiker.
+- `adminRoute()` in server.cjs: Zigbee (alle routes), PUT /api/settings, printers (instellingen en opdrachten), Woning-instellingen → 403 voor gebruikers. Menu en apparaat-filters blijven per aanmelding.
+- Momentopname per rol (`snapshot(role)`, SSE per client): gebruikers krijgen `zigbee.publicSnapshot()` (alleen apparaten).
+- Client: `isAdmin()`, `ADMIN_KINDS`/`ADMIN_PAGES` in 01-basis.js; `handle()` weigert, CSS (body.roleUser) verbergt die knoppen. Nieuwe beheeractie? Voeg hem toe aan ADMIN_KINDS én aan adminRoute. Test: `node test/rollen.cjs`.
+
+## Energie-Periode (vervangt de Stroom/Gas-schakelaar en de vaste periodebalk)
+- Bovenaan drie bronnen (`.eSrc`): Stroom en Opwek in W uit de Startscherm-sensoren, Gas vandaag uit de dagstatistiek (nooit de meterstand). `ui.energy.kind` = elec | solar | gas; wisselen houdt periode en positie vast.
+- Periodeknop `.ePill` met menu `.eMenu` (Live/Dag/Week/Maand/Jaar); keuze → offset 0. Knoptekst bij terugbladeren komt van de server (`pill`). Week = zeven dagen t/m vandaag. Live bladert per uur terug (max. 240).
+- Eén grafiek (`eChart`): lijn + vulling voor Stroom/Opwek bij Live/Dag, anders afgeronde staven; gas altijd staven. Tikken, slepen (pan-y) en pijltjes via `eShow(i)`.
+- Zelf gebruikt alleen met een teruglevermeting. Tests: `node test/energie.cjs`, `node test/energie-periode.cjs`.

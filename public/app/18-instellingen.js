@@ -44,7 +44,7 @@ function morePage() {
     line('go:lampset', 'bulb', 'Kamers en apparaten', 'Kies wat je onder Apparaten ziet') +
     '<h4>Gezin</h4>' + line('go:agenda', 'calendar', 'Agenda', agConfigs().length ? safe(agTodayText()) : 'Nog geen agenda\'s gekoppeld') + line('go:agendaset', 'settings', 'Agenda\'s koppelen', agConfigs().length + ' gekoppeld') +
     (hasRobot() ? '<h4>Stofzuiger</h4>' + line('go:timers', 'clock', 'Timers', S.timers.filter(t => t.enabled).length + ' actief') + line('go:events', 'bell', 'Meldingen', unread ? unread + ' nieuw' : 'Alles gelezen') + line('go:stats', 'chart', 'Statistieken') + line('go:care', 'wrench', 'Onderhoud en software') : '')
-  if (S.login) html += button('logout', 'Afmelden', 'Afmelden', 'remove')
+  if (S.login) html += '<p class="muted roleLine">' + (S.role === 'user' ? 'Aangemeld als gebruiker' : 'Aangemeld als beheerder') + '</p>' + button('logout', 'Afmelden', 'Afmelden', 'remove')
   return frame('pageTop lightsPage morePage', '', html, 'more')
 }
 
@@ -57,7 +57,7 @@ function navEditPage() {
 <p class="muted">Thuis en Meer staan vast. Kies maximaal drie knoppen voor de plekken ertussen.</p>
 ${ui.nav.error ? `<p class="warn" role="alert">${safe(ui.nav.error)} Je keuze is bewaard; probeer het opnieuw.</p>` : ''}
 <h4>Stijl</h4><div class="seg navStyles" role="group" aria-label="Stijl van de menubalk">${[['kleur', 'Gekleurd'], ['glas', 'Glas']].map(([k, l]) => button('navstyle:' + k, 'Menubalk ' + l.toLowerCase(), l, '', 'aria-pressed="' + (navStyle === k) + '"')).join('')}</div>
-<div class="box navList"><div class="navRow"><b>Namen onder de knoppen</b><button role="switch" class="switch" aria-label="Namen onder de menuknoppen tonen" aria-checked="${navLabels()}" data-action="navlabels" ${ui.nav.saving ? 'disabled' : ''}></button></div></div>
+${isAdmin() ? '' : '<!--'}<div class="box navList"><div class="navRow"><b>Namen onder de knoppen</b><button role="switch" class="switch" aria-label="Namen onder de menuknoppen tonen" aria-checked="${navLabels()}" data-action="navlabels" ${ui.nav.saving ? 'disabled' : ''}></button></div></div>${isAdmin() ? '' : '-->'}
 <div class="navSec"><h4>In het menu</h4><span aria-live="polite">${d.length + 2} van 5</span></div><div class="box navList">${d.length ? dragList('navmove', d.map(row).join('')) : '<p class="muted">Alleen Thuis en Meer.</p>'}</div>
 <h4>Onder Meer</h4><div class="box navList">${others.length ? others.map(k => `<div class="navRow">${NAV_ITEMS[k].glyph()}<b>${NAV_ITEMS[k].label}</b>${button('navadd:' + k, NAV_ITEMS[k].label + ' aan het menu toevoegen', icon('plus'), 'navBtn')}</div>`).join('') : '<p class="muted">Alles staat in het menu.</p>'}</div>
 ${button('navcancel', 'Annuleren', 'Annuleren', 'link navCancel')}`

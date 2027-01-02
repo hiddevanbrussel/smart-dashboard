@@ -58,6 +58,7 @@ function kitchenAction(kind, arg) {
 function handle(a) {
   const [kind, ...rest] = a.split(':')
   const arg = rest.join(':')
+  if (!isAdmin() && (ADMIN_KINDS.has(kind) || (kind === 'go' && ADMIN_PAGES.has(arg)))) { toast('Alleen een beheerder kan dit', 'error'); return }
   if (kind.startsWith('kc')) return kitchenAction(kind, arg)
   return ACTIONS[kind]?.(arg, kind, a, S?.robot)
 }
@@ -489,15 +490,27 @@ on(['delete'], () => {
 })
 // Energie: soort en periode wisselen tekent alleen het paneel opnieuw (het canvas van de woning blijft staan).
 const eKeep = fn => { const sc = main.querySelector('.scroll'), y = sc?.scrollTop; fn(); ui.energy.sel = null; render(); const n = main.querySelector('.scroll'); if (n && y != null) n.scrollTop = y }
-on(['eperiod'], arg => eKeep(() => { ui.energy.period = arg; ui.energy.offset = 0 }))
-on(['ekind'], arg => eKeep(() => { ui.energy.kind = arg === 'gas' ? 'gas' : 'elec' }))
-on(['eprev'], () => eKeep(() => { ui.energy.offset-- }))
-on(['enext'], () => eKeep(() => { ui.energy.offset = Math.min(0, ui.energy.offset + 1) }))
+// Periodemenu: een keuze springt naar het nieuwste tijdvak; sluiten zet de focus terug op de periodeknop.
+const ePillFocus = () => main.querySelector('.ePill')?.focus({ preventScroll: true })
+on(['eperiod'], arg => { if (!E_NOW[arg]) return; eKeep(() => { ui.energy.period = arg; ui.energy.offset = 0; ui.energy.menu = false }); ePillFocus() })
+on(['emenu'], () => {
+  const open = !ui.energy.menu
+  eKeep(() => { ui.energy.menu = open })
+  if (!open) return ePillFocus()
+  // Menu binnen beeld houden: zo nodig doorschuiven tot boven de navigatiebalk.
+  const m = main.querySelector('.eMenu'), sc = main.querySelector('.scroll'), navTop = main.querySelector('nav')?.getBoundingClientRect().top ?? innerHeight
+  if (m && sc) { const over = m.getBoundingClientRect().bottom - Math.min(innerHeight, navTop) + 12; if (over > 0) sc.scrollBy({ top: over, behavior: reduceMotion() ? 'auto' : 'smooth' }) }
+  main.querySelector('.eMenu [aria-checked=true]')?.focus({ preventScroll: true })
+})
+// Een andere bron houdt periode en positie vast.
+on(['ekind'], arg => eKeep(() => { ui.energy.kind = ['elec', 'solar', 'gas'].includes(arg) ? arg : 'elec' }))
+on(['eprev'], () => eKeep(() => { ui.energy.offset = Math.max(E_MIN[ui.energy.period], ui.energy.offset - 1); ui.energy.menu = false }))
+on(['enext'], () => eKeep(() => { ui.energy.offset = Math.min(0, ui.energy.offset + 1); ui.energy.menu = false }))
 on(['eretry'], () => { ui.energy.error = ''; loadEnergy(true); render() })
 on(['esel'], (arg, kind, a) => {
   const i = Number(arg), sc = main.querySelector('.scroll'), y = sc?.scrollTop
-  ui.energy.sel = ui.energy.sel === i && a?.dataset?.key !== '1' ? null : i
-  render()
+  if (ui.energy.dragged && Date.now() - ui.energy.dragged < 400) return
+  eShow(i)
   const n = main.querySelector('.scroll'); if (n && y != null) n.scrollTop = y
   main.querySelector(`.eHit[data-i="${i}"]`)?.focus({ preventScroll: true })
 })
