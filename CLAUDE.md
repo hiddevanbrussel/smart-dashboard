@@ -140,3 +140,9 @@ Gebruik de kleurvariabelen uit `:root` en `.dark`. Maten in `cqw` schalen met de
 
 ## PlayStation (playstation_network)
 - De console-mediaspeler meldt vaak 'uit' (verborgen onlinestatus). `ha.psnNow()` neemt dan 'Aan het spelen' + spelhoes van het account-apparaat (via_device, translation_key now_playing/now_playing_image/online_status). Alleen lezen.
+
+## Energie (ontwerp Energie-Woning, `public/app/16-energie.js`, `lib/energy.cjs`)
+- Bovenaan dezelfde woning als Thuis: hetzelfde blijvende canvas (`wx`) of Woning Pro (`hp`), scène uit `homeParts()`. Wisselen van soort/periode tekent alleen het paneel; `test/energie.cjs` controleert dat het canvas hetzelfde blijft en de scène één keer wordt gemaakt.
+- Animatie pauzeert als de woning bedekt of buiten beeld is (`ui.heroOff`, `watchHero()` in 03-thuis) en bij een verborgen document.
+- Actuele rij: Startscherm-sensoren `power`, `solar`, nieuw `gasFlow` (m³/u). Zonder debiet: Gas vandaag uit de dagstatistiek (nooit de meterstand).
+- `/api/energy?period=live|day|week|month|year&offset=`: kosten uit HA-kostenstatistieken (`stat_cost`/`stat_compensation` of `<sensor>_cost`/`_compensation`), anders null + `costNote`. `gasPrev` = zelfde verstreken tijd vorige periode (tot laatste volle uur). Live: minuutgemiddelden uit history (hiaten = null), totalen uit 5-minutenstatistieken. `power`: actuele verbruikers (stat_rate of vermogenssensor van hetzelfde apparaat, groepen via included_in_stat weggelaten).

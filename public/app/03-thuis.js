@@ -287,7 +287,27 @@ function wxScene(w, night) {
 }
 // Eén scène voor de hele sessie; het canvas wordt bij elke weergave teruggezet in plaats van opnieuw gemaakt.
 const wx = { scene: null, canvas: null, key: '' }
+// Woning buiten beeld (Energie scrolt het paneel over de scène heen): animatie pauzeren.
+const heroIO = typeof IntersectionObserver === 'function' ? new IntersectionObserver(es => {
+  const el = es[es.length - 1], sc = el.target.closest('.scroll')
+  const off = !el.isIntersecting || (getComputedStyle(el.target).position === 'sticky' && !!sc && sc.scrollTop >= el.target.offsetHeight - 2)
+  if (off !== !!ui.heroOff) { ui.heroOff = off; syncWeather() }
+}, { threshold: 0.02 }) : null
+// De woning is 'sticky': het paneel schuift eroverheen. Volledig bedekt telt als buiten beeld.
+main.addEventListener('scroll', e => {
+  const sc = e.target, land = watchHero.el
+  if (!land || !sc.classList?.contains('scroll') || !sc.contains(land) || getComputedStyle(land).position !== 'sticky') return
+  const off = sc.scrollTop >= land.offsetHeight - 2
+  if (off !== !!ui.heroOff) { ui.heroOff = off; syncWeather() }
+}, { capture: true, passive: true })
+function watchHero() {
+  const land = main.querySelector('[data-wxland]')
+  if (!heroIO || land === watchHero.el) return
+  heroIO.disconnect(); watchHero.el = land; ui.heroOff = false
+  if (land) heroIO.observe(land)
+}
 function syncWeather() {
+  watchHero()
   syncHouse()
   const slot = main.querySelector('canvas.wxCanvas')
   // Buiten Thuis pauzeren en dat onthouden, zodat de animatie bij terugkomst weer start.
@@ -298,7 +318,7 @@ function syncWeather() {
   if (wx.canvas && wx.wide !== wide) { wx.scene?.destroy(); wx.canvas = null; wx.scene = null }
   if (wx.canvas && slot !== wx.canvas) { slot.replaceWith(wx.canvas); if (wide) wx.scene.layout() }
   else if (!wx.canvas) { wx.canvas = slot; wx.wide = wide; wx.scene = mountWeather(slot, { base: 'weer/', ...ui.wxScene, wide, paused: false }); wx.key = JSON.stringify(ui.wxScene) }
-  const want = { ...ui.wxScene, paused: document.hidden }
+  const want = { ...ui.wxScene, paused: document.hidden || !!ui.heroOff }
   const key = JSON.stringify(ui.wxScene)
   if (key !== wx.key || wx.paused !== want.paused) { wx.scene.set({ mode: want.mode, day: want.day, intensity: want.intensity, bins: want.bins || [], paused: want.paused }); wx.key = key; wx.paused = want.paused }
   sampleSky()

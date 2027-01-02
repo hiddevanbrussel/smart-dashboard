@@ -38,7 +38,7 @@ function morePage() {
     themes() + tabletSettings() + '<h4>Woning</h4>' +
     line('go:connections', 'link', 'Verbindingen', 'Home Assistant: ' + safe(st(S.ha)) + ' · Valetudo: ' + safe(st(S.robot))) +
     line('go:rooms', 'map', 'Kamers en kaart', segments().length + ' kamers op de kaart van Valetudo') +
-    line('go:sensors', 'thermo', 'Startscherm', sensors + ' van 4 waarden ingesteld') +
+    line('go:sensors', 'thermo', 'Startscherm', sensors + ' van 5 waarden ingesteld') +
     line('go:printers', 'print', '3D-printer', printers().length ? printers().map(p => p.name).join(', ') : 'Niet gekoppeld') +
     (S.features?.proHouse === true ? line('go:houseset', 'home', 'Woning', houseSummary()) : '') +
     line('go:lampset', 'bulb', 'Kamers en apparaten', 'Kies wat je onder Apparaten ziet') +
@@ -134,7 +134,7 @@ function roomsPage() {
 function sensorsPage() {
   const f = ui.form
   const list = ui.entities
-  const fields = [['weather', 'Weer (buiten)', e => e.id.startsWith('weather.') || e.cls === 'temperature'], ['indoor', 'Binnentemperatuur', e => e.cls === 'temperature' || /°C|°F/.test(e.unit)], ['power', 'Verbruik', e => /^[kM]?Wh?$/.test(e.unit)], ['solar', 'Zonnepanelen', e => /^[kM]?Wh?$/.test(e.unit)]]
+  const fields = [['weather', 'Weer (buiten)', e => e.id.startsWith('weather.') || e.cls === 'temperature'], ['indoor', 'Binnentemperatuur', e => e.cls === 'temperature' || /°C|°F/.test(e.unit)], ['power', 'Verbruik', e => /^[kM]?Wh?$/.test(e.unit)], ['solar', 'Zonnepanelen', e => /^[kM]?Wh?$/.test(e.unit)], ['gasFlow', 'Gasdebiet (Energie)', e => /^(m³\/h|m3\/h|m³\/u|L\/h|l\/h|L\/min|l\/min)$/.test(e.unit)]]
   let html = title('Startscherm', 'Kies welke Home Assistant-entiteiten het startscherm toont.')
   if (!S.ha.connected) html += '<p class="warn">Home Assistant niet verbonden.</p>'
   else if (!list) html += '<p class="notice">Entiteiten ophalen…</p>'
@@ -144,6 +144,7 @@ function sensorsPage() {
     if (cur && !opts.some(e => e.id === cur)) opts.unshift(list.find(e => e.id === cur) || { id: cur, name: cur, unit: '' })
     return `<label class="selectRow">${label}<select data-field="sensor:${k}"><option value="">Niet tonen</option>${opts.map(e => `<option value="${safe(e.id)}" ${e.id === cur ? 'selected' : ''}>${safe(e.name)}${e.unit ? ' (' + safe(e.unit) + ')' : ''}</option>`).join('')}</select></label>`
   }).join('') + '</div>'
+  html += '<small>Gasdebiet is het actuele gasverbruik in m³ per uur, niet de meterstand. Zonder debiet toont Energie het gasverbruik van vandaag uit het Energie-dashboard.</small>'
   html += '<small>De afbeelding schakelt tussen dag en nacht op basis van sun.sun. Tik op de woning voor regen-, sneeuw- of onweereffecten.</small>'
   const hr = S.settings.wasteHour ?? 15, wn = (S.ha.waste?.records || []).length
   html += `<div class="box"><label class="row wasteHour"><span>Afval van morgen tonen vanaf<small>${wn ? wn + ' ophaaldagen uit Afvalwijzer' : 'Geen Afvalwijzer-gegevens gevonden'}</small></span><select data-wastehour aria-label="Uur waarop de inzameling van morgen verschijnt" ${ui.busy ? 'disabled' : ''}>${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === hr ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></label></div>`

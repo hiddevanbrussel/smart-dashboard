@@ -89,7 +89,7 @@ function syncHouse() {
   else if (!hp.el) { hp.el = slot; houseMount(); return }
   if (!hp.view) { houseMount(); return }
   // Bestaande weerbron en dagstand blijven leidend (dezelfde scène-instellingen als de klassieke woning).
-  const w = ui.wxScene || {}, paused = document.hidden
+  const w = ui.wxScene || {}, paused = document.hidden || !!ui.heroOff
   const key = JSON.stringify([w.mode, w.day, w.intensity, w.bins || [], paused])
   if (key !== hp.key) { hp.scene.set({ mode: w.mode || 'clear', day: !!w.day, intensity: w.intensity ?? .8, bins: w.bins || [], paused }); hp.key = key; hp.paused = paused }
   sampleSky()

@@ -45,7 +45,7 @@ function wsAccept(req, socket, onMessage) {
 
 // ---------- Energiestatistieken (nagebootst, reproduceerbaar) ----------
 function fakeStats(m) {
-  const step = { hour: 36e5, day: 864e5, month: 0 }[m.period]
+  const step = { '5minute': 3e5, hour: 36e5, day: 864e5, month: 0 }[m.period]
   const start = new Date(m.start_time), end = Math.min(Date.parse(m.end_time), Date.now())
   const slots = []
   for (const d = new Date(start); +d < end;) {
@@ -53,9 +53,15 @@ function fakeStats(m) {
     if (m.period === 'month') d.setMonth(d.getMonth() + 1)
     else d.setTime(+d + step)
   }
-  const hours = m.period === 'hour' ? 1 : m.period === 'day' ? 24 : 730
+  const hours = m.period === '5minute' ? 1 / 12 : m.period === 'hour' ? 1 : m.period === 'day' ? 24 : 730
+  const short = m.period === '5minute'
   const wave = (t, k) => (Math.sin(t / 36e5 / 7 + k) + 1.3) / 2.3
-  const per = (id, t) => {
+  // Kosten: vaste simulatieprijs per kWh/m³ over de gesimuleerde hoeveelheid (alleen de simulator, nooit productie).
+  const PRICE = { '_cost': 0.27, '_compensation': 0.08 }, GASPRICE = 1.35
+  const per = (id, t, inner) => {
+    const cm = id.match(/^(.*)(_cost|_compensation)$/)
+    if (cm) return per(cm[1], t, inner) * (cm[1] === 'sensor.gasmeter' ? GASPRICE : PRICE[cm[2]])
+    if (short && !inner) { const saved = m.period; m.period = 'hour'; const v = per(id, t, true) / 12; m.period = saved; return v }
     const h = new Date(t).getHours(), mo = new Date(t).getMonth()
     const sunny = m.period === 'hour' ? Math.max(0, Math.sin((h - 6) / 13 * Math.PI)) : 0.45
     const season = 0.4 + 0.6 * Math.sin((mo - 2) / 12 * 2 * Math.PI + 0.6) ** 2
@@ -121,6 +127,14 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     st('weather.forecast_thuis', 'rainy', { friendly_name: 'Weer thuis', temperature: 7.4, temperature_unit: '°C', apparent_temperature: 4.1, humidity: 92, dew_point: 6.1, wind_speed: 24, wind_gust_speed: 41, wind_bearing: 225, wind_speed_unit: 'km/h', precipitation_unit: 'mm', pressure: 1004 }),
     st('sensor.woonkamer_temperatuur', '20.8', { friendly_name: 'Woonkamer temperatuur', unit_of_measurement: '°C', device_class: 'temperature' }),
     st('sensor.p1_vermogen', '640', { friendly_name: 'P1 vermogen', unit_of_measurement: 'W', device_class: 'power' }),
+    st('sensor.p1_import_t1_cost', '812.4', { friendly_name: 'Stroom T1 kosten', unit_of_measurement: 'EUR', device_class: 'monetary' }),
+    st('sensor.p1_import_t2_cost', '301.9', { friendly_name: 'Stroom T2 kosten', unit_of_measurement: 'EUR', device_class: 'monetary' }),
+    st('sensor.p1_export_compensation', '120.5', { friendly_name: 'Teruglevering vergoeding', unit_of_measurement: 'EUR', device_class: 'monetary' }),
+    st('sensor.gasmeter_cost', '950.2', { friendly_name: 'Gas kosten', unit_of_measurement: 'EUR', device_class: 'monetary' }),
+    st('sensor.gas_debiet', '0.12', { friendly_name: 'Gasdebiet', unit_of_measurement: 'm³/h', state_class: 'measurement' }),
+    st('sensor.wasmachine_vermogen', '1850', { friendly_name: 'Wasmachine vermogen', unit_of_measurement: 'W', device_class: 'power' }),
+    st('sensor.vaatwasser_vermogen', 'unavailable', { friendly_name: 'Vaatwasser vermogen', unit_of_measurement: 'W', device_class: 'power' }),
+    st('sensor.koelkast_vermogen', '0.09', { friendly_name: 'Koelkast vermogen', unit_of_measurement: 'kW', device_class: 'power' }),
     st('sensor.wasmachine_energie', '412', { friendly_name: 'Wasmachine energie', unit_of_measurement: 'kWh', device_class: 'energy' }),
     st('sensor.vaatwasser_energie', '233', { friendly_name: 'Vaatwasser energie', unit_of_measurement: 'kWh', device_class: 'energy' }),
     st('sensor.omvormer_vermogen', '1.84', { friendly_name: 'Omvormer vermogen', unit_of_measurement: 'kW', device_class: 'power' }),
@@ -162,6 +176,7 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
     st('input_select.led_strip_paint_presets', 'Blauw, paars, rood, oranje | AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', { friendly_name: 'LED strip paint-presets', options: ['Paars, roze, oranje, geel | AAMACgABHQMJAuEBUgKLA+gBUwPQA9gAGQPoA+gAOwLoA+Q=', 'Blauw, paars, rood, oranje | AAMACgAA2AMDA+AA/wMcA5oBYgPQA9gAGQPoA+gAKAPkA+g=', 'Roze | AAEAFAABIgOiA+g=', 'Wit | AAEAFAAAAAAAA+g=', 'Groen, cyaan, paars | AAMACgAAXAFzA2MAwQKjA9wAwQPkA9wBAwKwA+A='] })
   ].map(s => [s.entity_id, s]))
   const areas = [{ area_id: 'keuken', name: 'Keuken' }, { area_id: 'woonkamer', name: 'Woonkamer' }, { area_id: 'hal', name: 'Hal' }, { area_id: 'zolder', name: 'Zolder' }]
+  const energyEnt = [['sensor.wasmachine_energie', 'dev_was'], ['sensor.wasmachine_vermogen', 'dev_was'], ['sensor.vaatwasser_energie', 'dev_vaat'], ['sensor.vaatwasser_vermogen', 'dev_vaat'], ['sensor.koelkast_energie', 'dev_koel'], ['sensor.koelkast_vermogen', 'dev_koel']].map(([entity_id, device_id]) => ({ entity_id, device_id, platform: 'template' }))
   const psnEnt = [{ entity_id: 'media_player.playstation_5', platform: 'playstation_network', device_id: 'dev_ps5', translation_key: 'playstation' }, { entity_id: 'sensor.speler_aan_het_spelen', platform: 'playstation_network', device_id: 'dev_psn', translation_key: 'now_playing' }, { entity_id: 'sensor.speler_onlinestatus', platform: 'playstation_network', device_id: 'dev_psn', translation_key: 'online_status' }, { entity_id: 'image.speler_aan_het_spelen', platform: 'playstation_network', device_id: 'dev_psn', translation_key: 'now_playing_image' }]
   const entities = [...['sensor.kobra_status', 'binary_sensor.kobra_printing', 'binary_sensor.kobra_paused', 'event.kobra_print_event', 'sensor.kobra_file_name', 'sensor.kobra_progress', 'sensor.kobra_time_remaining', 'sensor.kobra_current_layer', 'sensor.kobra_total_layers', 'sensor.kobra_nozzle_temperature', 'sensor.kobra_bed_temperature', 'sensor.kobra_pause_reason', 'button.kobra_pause', 'button.kobra_resume', 'button.kobra_stop', 'camera.kobra_camera'].map(e => [e, null, 'dev_kobra']), ['light.kookeiland', 'keuken'], ['light.koffiecorner', 'keuken'], ['light.eettafel', 'woonkamer'], ['light.pui', 'woonkamer'], ['light.hal', null, 'dev_hal'], ['media_player.keuken', 'keuken'], ['media_player.tv_woonkamer', 'woonkamer'], ['media_player.radio', 'woonkamer'], ['cover.rolluik_woonkamer', 'woonkamer'], ['cover.zonwering', 'woonkamer'], ['climate.thermostaat', 'woonkamer'], ['climate.airco_keuken', 'keuken'], ['climate.airco_hal', 'hal'], ['climate.vloer', 'woonkamer'], ['media_player.ma_hal', 'hal'], ['light.ledstrip', 'woonkamer', 'dev_strip'], ['camera.voordeur', 'hal', 'dev_bell'], ['camera.voordeur_foto', 'hal', 'dev_bell'], ['binary_sensor.voordeur_bezoeker', null, 'dev_bell'], ['binary_sensor.voordeur_beweging', null, 'dev_bell'], ['camera.achtertuin', 'woonkamer'], ['camera.zolder', 'woonkamer'], ['text.ledstrip_paint', null, 'dev_strip'], ['select.ledstrip_scene', null, 'dev_strip']].map(([entity_id, area_id, device_id]) => ({ entity_id, area_id, device_id: device_id || null, platform: ['media_player.keuken', 'media_player.radio', 'media_player.ma_hal'].includes(entity_id) ? 'music_assistant' : entity_id.split('.')[0] === 'media_player' ? 'cast' : 'demo', unique_id: { 'media_player.keuken': 'apaecf000001', 'media_player.ma_hal': 'apaecf000002', 'media_player.radio': 'RINCON_TEST01400' }[entity_id] || entity_id }))
   const devices = [{ id: 'dev_ps5', area_id: 'woonkamer', name: 'PlayStation 5', via_device_id: 'dev_psn' }, { id: 'dev_psn', area_id: 'woonkamer', name: 'speler' }, { id: 'dev_kobra', area_id: 'zolder', name: 'Kobra S1' }, { id: 'dev_hal', area_id: 'hal' }, { id: 'dev_strip', area_id: 'woonkamer', name: 'Ledstrip' }, { id: 'dev_bell', area_id: 'hal', name: 'Deurbel' }]
@@ -385,7 +400,7 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
       else if (m.type === 'get_states') ok([...states.values()])
       else if (m.type === 'subscribe_events') { if (m.event_type === 'state_changed') c.subs.push(m.id); subs.push(m.event_type); ok(null) }
       else if (m.type === 'config/area_registry/list') ok(areas)
-      else if (m.type === 'config/entity_registry/list') ok([...entities, ...psnEnt])
+      else if (m.type === 'config/entity_registry/list') ok([...entities, ...psnEnt, ...energyEnt])
       else if (m.type === 'config/device_registry/list') ok(devices)
       else if (m.type === 'ping') c.send({ id: m.id, type: 'pong' })
       else if (m.type === 'media_player/browse_media') { calls.push({ browse: m.media_content_id }); ok({ title: 'Lijst ' + m.media_content_id.split('/').pop(), media_content_id: m.media_content_id, thumbnail: null, children: [1, 2, 4].map(n => ({ title: 'Nummer ' + n, media_content_id: 'library://track/' + n, media_content_type: 'track', thumbnail: null })) }) }
@@ -398,6 +413,23 @@ function startHA({ port = 0, token = 'test-token' } = {}) {
         device_consumption: [{ stat_consumption: 'sensor.wasmachine_energie' }, { stat_consumption: 'sensor.vaatwasser_energie' }, { stat_consumption: 'sensor.koelkast_energie', name: 'Koelkast' }]
       })
       else if (m.type === 'recorder/statistics_during_period') ok(fakeStats(m))
+      // Geschiedenis (minimaal formaat): vermogen en gasdebiet per 20 s, met een gat van vijf minuten in het debiet.
+      else if (m.type === 'history/history_during_period') {
+        const a = Date.parse(m.start_time), b = Math.min(Date.parse(m.end_time), Date.now()), out = {}
+        for (const id of m.entity_ids) {
+          const rows = []
+          for (let t = a; t < b; t += 2e4) {
+            const k = t / 6e4
+            let v = id === 'sensor.p1_vermogen' ? 420 + 380 * (Math.sin(k / 6) + 1) + (Math.floor(k) % 17 < 3 ? 1700 : 0)
+              : id === 'sensor.omvormer_vermogen' ? Math.max(0, 1.2 + 0.5 * Math.sin(k / 9)) : id === 'sensor.gas_debiet' ? Math.max(0, 0.15 * Math.sin(k / 8) + 0.08) : null
+            if (v === null) continue
+            const gap = id === 'sensor.gas_debiet' && b - t > 20 * 6e4 && b - t < 25 * 6e4
+            rows.push({ s: gap ? 'unavailable' : String(Math.round(v * 1000) / 1000), lu: t / 1000 })
+          }
+          out[id] = rows
+        }
+        ok(out)
+      }
       else if (m.type === 'call_service' && m.domain === 'weather' && m.service === 'get_forecasts') {
         const id = m.target.entity_id, hourly = m.service_data.type === 'hourly', base = Date.now() - Date.now() % 36e5
         const conds = hourly ? ['rainy', 'rainy', 'rainy', 'cloudy', 'cloudy', 'partlycloudy', 'partlycloudy', 'clear-night', 'clear-night', 'cloudy', 'rainy', 'rainy'] : ['rainy', 'cloudy', 'rainy', 'sunny', 'partlycloudy', 'snowy', 'cloudy']

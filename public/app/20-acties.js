@@ -485,9 +485,20 @@ on(['delete'], () => {
   if (!ui.draft.confirm) { ui.draft.confirm = true; return render() }
   return act('delete', async () => { await call('DELETE', '/api/timers/' + ui.draft.id); go(ui.back.pop() || 'timers', false) }, 'Timer verwijderd')
 })
-on(['eperiod'], arg => { ui.energy.period = arg; ui.energy.offset = 0; return render() })
-on(['eprev'], () => { ui.energy.offset--; return render() })
-on(['enext'], () => { ui.energy.offset = Math.min(0, ui.energy.offset + 1); return render() })
+// Energie: soort en periode wisselen tekent alleen het paneel opnieuw (het canvas van de woning blijft staan).
+const eKeep = fn => { const sc = main.querySelector('.scroll'), y = sc?.scrollTop; fn(); ui.energy.sel = null; render(); const n = main.querySelector('.scroll'); if (n && y != null) n.scrollTop = y }
+on(['eperiod'], arg => eKeep(() => { ui.energy.period = arg; ui.energy.offset = 0 }))
+on(['ekind'], arg => eKeep(() => { ui.energy.kind = arg === 'gas' ? 'gas' : 'elec' }))
+on(['eprev'], () => eKeep(() => { ui.energy.offset-- }))
+on(['enext'], () => eKeep(() => { ui.energy.offset = Math.min(0, ui.energy.offset + 1) }))
+on(['eretry'], () => { ui.energy.error = ''; loadEnergy(true); render() })
+on(['esel'], (arg, kind, a) => {
+  const i = Number(arg), sc = main.querySelector('.scroll'), y = sc?.scrollTop
+  ui.energy.sel = ui.energy.sel === i && a?.dataset?.key !== '1' ? null : i
+  render()
+  const n = main.querySelector('.scroll'); if (n && y != null) n.scrollTop = y
+  main.querySelector(`.eHit[data-i="${i}"]`)?.focus({ preventScroll: true })
+})
 on(['period'], arg => { ui.month = arg === '28'; return render() })
 // Instellingen
 on(['rotate'], arg => { ui.form.rotation = Number(arg); return render() })

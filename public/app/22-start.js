@@ -12,6 +12,16 @@ main.addEventListener('click', e => {
 main.addEventListener('keydown', e => {
   if (['Enter', ' '].includes(e.key) && e.target.matches('g[data-action],div[data-action]')) { e.preventDefault(); handle(e.target.dataset.action) }
   if (e.key === 'Enter' && e.target.id === 'password') handle('login')
+  // Energiegrafiek: pijltjes, Home en End kiezen een interval (roving tabindex).
+  if (e.target.matches?.('.eHit') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+    e.preventDefault()
+    const all = [...main.querySelectorAll('.eHit')], i = all.indexOf(e.target)
+    const j = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)))
+    const sc = main.querySelector('.scroll'), y = sc?.scrollTop
+    ui.energy.sel = j; render()
+    const n = main.querySelector('.scroll'); if (n && y != null) n.scrollTop = y
+    main.querySelector(`.eHit[data-i="${j}"]`)?.focus({ preventScroll: true })
+  }
 })
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.modal) closeModal() })
 // Kamermenu op Apparaten: Escape sluit, pijltjes lopen door de keuzes (focus blijft in het menu).

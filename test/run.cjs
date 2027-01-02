@@ -586,7 +586,7 @@ function server(env, port) {
   await step('Energie uit het Energie-dashboard van Home Assistant', async () => {
     const d = (await api('GET', '/api/energy?period=day&offset=-1')).data
     assert.equal(d.buckets.length, 24)
-    assert.deepEqual(d.configured, { grid: true, solar: true, gas: true, battery: false })
+    assert.deepEqual(d.configured, { grid: true, solar: true, gas: true, battery: false, gasFlow: false, elecLive: true })
     const t = d.totals
     assert.ok(Math.abs(t.usage - (t.import + t.solar - t.export)) < 0.1, 'verbruik = net + zon − terug')
     assert.ok(d.devices.length === 3 && d.devices[0].kwh >= d.devices[1].kwh)

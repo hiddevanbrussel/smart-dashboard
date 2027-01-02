@@ -2505,3 +2505,94 @@ body:not(.dark) .lightsPage .devCat[aria-pressed=true] i{color:#fff}
 .mpGRow input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0006}
 .mpGRow input:disabled{opacity:.4}
 .phone.tab .mpGroup h3{font-size:17px}.phone.tab .mpGName{font-size:16px}.phone.tab .mpGRow output{font-size:15px}
+
+/* ---------- Energie (ontwerp Energie-Woning): woning van Thuis bovenaan, afgerond paneel met actuele waarden ---------- */
+.energyFront{--eUse:#8a5fd1;--eSun:#d99a12;--eGas:#e0773b;--eSave:#2f8f67;--eMore:#c8572e}
+.dark .energyFront,.dark.energyFront{--eUse:#c3a0f5;--eSun:#f6cf63;--eGas:#f4a06a;--eSave:#8fe0bd;--eMore:#ffab85}
+/* Kleine woning ≈78% van de breedte hoog; het canvas blijft onderaan verankerd (geen rekken, dak en ramen in beeld). */
+.energyFront .land.eLand{height:calc(78cqw + var(--wxExt,0px))}
+.energyFront .land.eLand.pro{height:calc(100cqw * 404 / 440 + var(--wxExt,0px))}
+.energyFront .land.eLand>h1{padding-right:0}
+.energyFront .dock.eDock{padding-bottom:calc(34cqw + env(safe-area-inset-bottom))}
+.eDock>.numbers.eNow{display:flex;padding:5.5cqw 0 4.5cqw;margin:0}
+.eNow b,.eKeys b{white-space:nowrap}
+.eNow .u,.eKeys .u{font-size:.62em;font-weight:600;margin-left:.25em}
+.eUnk{font-size:.72em;font-weight:600;color:var(--muted)}
+.eKinds{display:flex;gap:1cqw;padding:1.2cqw;border-radius:99px;background:var(--soft);margin:0 0 5cqw}
+.eKinds button{flex:1;display:flex;align-items:center;justify-content:center;gap:2cqw;min-height:11.5cqw;border-radius:99px;font-weight:700;font-size:4cqw;color:var(--muted);background:none;transition:background .15s,color .15s}
+.eKinds button svg{width:5.4cqw;height:5.4cqw}
+.eKinds .elec svg{color:var(--eUse)}.eKinds .gas svg{color:var(--eGas)}
+.eKinds .elec[aria-checked=true]{background:color-mix(in srgb,var(--eUse) 26%,var(--card));color:var(--ink)}
+.eKinds .gas[aria-checked=true]{background:color-mix(in srgb,var(--eGas) 30%,var(--card));color:var(--ink)}
+.eHead{display:flex;align-items:center;gap:2cqw;margin:0 0 2cqw}
+.eHead h2{flex:1;min-width:0;font-size:6.2cqw;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eDate{color:var(--muted);font-size:3.6cqw;white-space:nowrap}
+.eNav{flex:none;display:grid;place-items:center;width:9cqw;height:9cqw;min-width:40px;min-height:40px;border-radius:50%;background:var(--soft);color:var(--ink)}
+.eNav svg{width:4.4cqw;height:4.4cqw}
+.eNav:first-of-type svg{transform:none}
+.eNav:disabled{opacity:.35}
+.numbers.eKeys{display:flex;padding:3cqw 0 4.5cqw;margin:0;box-shadow:none;background:none}
+.eKeys b{font-size:5.6cqw}
+.eKeys .gasC{color:var(--eGas)}.eKeys .save{color:var(--eSave)}.eKeys .more{color:var(--eMore)}
+.eNote{margin:-2cqw 0 4cqw;color:var(--muted);font-size:3.4cqw;text-align:left}
+.eCard{background:var(--card);border-radius:7cqw;padding:3cqw 4cqw 4cqw;margin:0 0 4cqw;box-shadow:var(--shadow)}
+.eCard h3{margin:2cqw 0 2cqw;font-size:4.4cqw}
+.eCard>p{color:var(--muted)}
+.eCard .chip{margin-top:3cqw}
+.ePeriods{display:flex;gap:.6cqw;padding:1cqw;border-radius:99px;background:var(--soft);margin:0 0 3.5cqw}
+.ePeriods button{flex:1;min-width:0;min-height:10.5cqw;border-radius:99px;font-weight:600;font-size:3.6cqw;color:var(--muted);background:none}
+.ePeriods [aria-checked=true]{background:color-mix(in srgb,var(--eUse) 26%,var(--card));color:var(--ink);font-weight:700}
+.energyFront[data-kind=gas] .ePeriods [aria-checked=true]{background:color-mix(in srgb,var(--eGas) 30%,var(--card))}
+.eLegend{display:flex;align-items:center;gap:4cqw;font-size:3.6cqw;color:var(--ink)}
+.eLegend span{display:flex;align-items:center;gap:1.6cqw}
+.eLegend i{width:2.6cqw;height:2.6cqw;border-radius:50%;background:var(--eUse)}
+.eLegend i.solar{background:var(--eSun)}.eLegend i.gas{background:var(--eGas)}
+.eLegend .eUnit{margin-left:auto;color:var(--muted)}
+.eRead{min-height:5.4cqw;margin:1.6cqw 0 2cqw;font-size:3.5cqw;color:var(--muted);text-align:left}
+.eRead b{color:var(--ink)}.eRead b.usage{color:var(--eUse)}.eRead b.solar{color:var(--eSun)}.eRead b.gas{color:var(--eGas)}
+.eHint{opacity:.8}
+.ePlot{position:relative;height:40cqw;margin-right:9cqw}
+.ePlot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.eGrid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.eLine{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;stroke:var(--eUse)}
+.eLine.solar{stroke:var(--eSun)}
+.eArea{fill:color-mix(in srgb,var(--eSun) 18%,transparent)}
+.eBar{fill:var(--eUse)}.eBar.solar{fill:var(--eSun)}.eBar.gas{fill:var(--eGas)}
+.eBar.on{filter:brightness(1.15)}
+.eSel{fill:color-mix(in srgb,var(--ink) 8%,transparent)}
+.eDot{fill:var(--eUse);stroke:var(--card);stroke-width:.6}.eDot.solar{fill:var(--eSun)}
+.eY{position:absolute;top:0;bottom:0;right:-9cqw;width:8cqw;pointer-events:none}
+.eY span{position:absolute;right:0;transform:translateY(-50%);font-size:3.1cqw;color:var(--muted)}
+.eHits{position:absolute;inset:0}
+.eHit{position:absolute;top:0;bottom:0;padding:0;margin:0;border:0;background:none;border-radius:2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.eHit:focus-visible{outline:2px solid var(--eUse);outline-offset:-2px}
+.eX{position:relative;height:6cqw;margin:2cqw 9cqw 0 0}
+.eX span{position:absolute;transform:translateX(-50%);font-size:3.1cqw;color:var(--muted);white-space:nowrap}
+.eX.edges span:first-child{transform:none}.eX.edges span:last-child:not(:first-child){transform:translateX(-100%)}
+.eDevs h3{margin-top:1cqw}
+.eDev{padding:2cqw 0}
+.eDev .row{display:flex;justify-content:space-between;gap:3cqw;font-size:3.8cqw}
+.eDev .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.eDev .meter{height:1.6cqw;border-radius:99px;background:var(--soft);margin-top:1.4cqw;overflow:hidden}
+.eDev .meter i{display:block;height:100%;border-radius:99px;background:var(--eUse)}
+.eLoading{opacity:.6}
+/* Tablet: brede scène als band, dezelfde volgorde en bediening in een leesbare kolom. */
+.phone.eTab .tScroll{padding:0}
+.phone.eTab .land.eLand{position:relative;height:44vh;min-height:300px;margin:0;padding:max(4vh,env(safe-area-inset-top)) 4vw 0;background:var(--sky);color:#fff;overflow:hidden}
+.phone.eTab .land.eLand .wxCanvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;z-index:0}
+.phone.eTab .land.eLand>h1{position:relative;z-index:2;font-size:44px;text-shadow:0 1px 5px #17162955}
+.phone.eTab .dock.eDock{position:relative;z-index:1;max-width:720px;margin:-34px auto 0;padding:0 28px calc(130px + env(safe-area-inset-bottom));border-radius:34px 34px 0 0;min-height:60vh;container-type:inline-size;max-width:500px}
+
+/* Globale span{display:flex} hier niet: eenheden en waarden lopen inline. */
+.energyFront :is(.u,.eUnk,.gasC,.save,.more,.eHint){display:inline}
+.energyFront .eDock{min-height:100dvh}
+.eRead{text-align:left}
+.eNav{background:none;border:1px solid var(--line)}
+.eNav.prev svg{transform:rotate(180deg)}
+
+.eHead{flex-wrap:wrap;row-gap:1cqw}
+.eHead h2{flex:0 1 auto;overflow:visible;margin-right:auto}
+.eWhen{display:flex;align-items:center;gap:1cqw;margin-left:auto}
+.eWhen .eNav{width:10cqw;height:10cqw;min-width:36px;min-height:36px;border:0;background:none;color:var(--muted)}
+.eWhen .eNav:not(:disabled):hover{background:var(--soft)}
+.energyFront .land.eLand{flex:none;min-height:0}
